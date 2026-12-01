@@ -6,9 +6,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
@@ -131,6 +137,43 @@ class RegistrationServiceTest {
 	}
 
 	@Test
+	void confirmsExactlyOneRegistrationWhenTwoStudentsRequestTheLastSeat() throws Exception {
+		UUID otherStudentId = UUID.fromString("33333333-3333-3333-3333-333333333333");
+		EventSnapshot event = new EventSnapshot(
+				EVENT_ID,
+				1,
+				EventStatus.PUBLISHED,
+				Instant.parse("2026-12-01T09:00:00Z"),
+				Instant.parse("2026-12-01T18:00:00Z"));
+		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository(50);
+		RegistrationService service = serviceFor(event, registrations);
+		CyclicBarrier start = new CyclicBarrier(2);
+		ExecutorService pool = Executors.newFixedThreadPool(2);
+		try {
+			Future<Object> first = pool.submit(() -> registerAfter(start, service, STUDENT_ID));
+			Future<Object> second = pool.submit(() -> registerAfter(start, service, otherStudentId));
+			List<Object> results = List.of(first.get(2, TimeUnit.SECONDS), second.get(2, TimeUnit.SECONDS));
+
+			assertThat(results).filteredOn(RegistrationStatus.CONFIRMED::equals).hasSize(1);
+			assertThat(results).filteredOn(EventFullException.class::isInstance).hasSize(1);
+			assertThat(registrations.countByEventId(EVENT_ID)).isEqualTo(1);
+		} finally {
+			pool.shutdownNow();
+		}
+	}
+
+	private static Object registerAfter(CyclicBarrier start, RegistrationService service, UUID studentId) {
+		try {
+			start.await(2, TimeUnit.SECONDS);
+			return service.register(studentId, EVENT_ID).status();
+		} catch (EventFullException full) {
+			return full;
+		} catch (Exception failure) {
+			throw new IllegalStateException(failure);
+		}
+	}
+
+	@Test
 	void rejectsRegistrationAtExactClosesAt() {
 		assertRegistrationClosedAt(Instant.parse("2026-12-01T18:00:00Z"));
 	}
@@ -189,8 +232,17 @@ class RegistrationServiceTest {
 
 	private static final class InMemoryRegistrationRepository implements RegistrationRepository {
 
-		private final Map<String, Integer> counts = new HashMap<>();
-		private final Map<UUID, Integer> countsByEvent = new HashMap<>();
+		private final Map<String, Integer> counts = new ConcurrentHashMap<>();
+		private final Map<UUID, Integer> countsByEvent = new ConcurrentHashMap<>();
+		private final long countDelayMillis;
+
+		private InMemoryRegistrationRepository() {
+			this(0);
+		}
+
+		private InMemoryRegistrationRepository(long countDelayMillis) {
+			this.countDelayMillis = countDelayMillis;
+		}
 
 		@Override
 		public void save(UUID studentId, UUID eventId, Registration registration) {
@@ -205,7 +257,15 @@ class RegistrationServiceTest {
 
 		@Override
 		public int countByEventId(UUID eventId) {
-			return countsByEvent.getOrDefault(eventId, 0);
+			int count = countsByEvent.getOrDefault(eventId, 0);
+			if (countDelayMillis > 0) {
+				try {
+					Thread.sleep(countDelayMillis);
+				} catch (InterruptedException interrupted) {
+					Thread.currentThread().interrupt();
+				}
+			}
+			return count;
 		}
 
 		private static String key(UUID studentId, UUID eventId) {
