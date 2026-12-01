@@ -9,10 +9,12 @@ public class RegistrationService {
 
 	private final Clock clock;
 	private final EventLookup events;
+	private final RegistrationRepository registrations;
 
-	public RegistrationService(Clock clock, EventLookup events) {
+	public RegistrationService(Clock clock, EventLookup events, RegistrationRepository registrations) {
 		this.clock = clock;
 		this.events = events;
+		this.registrations = registrations;
 	}
 
 	public Registration register(UUID studentId, UUID eventId) {
