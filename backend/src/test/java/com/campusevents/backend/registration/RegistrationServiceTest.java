@@ -33,6 +33,25 @@ class RegistrationServiceTest {
 		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
 	}
 
+	@Test
+	void returnsConfirmedStatusAndRemainingSeats() {
+		UUID studentId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+		UUID eventId = UUID.fromString("22222222-2222-2222-2222-222222222222");
+		Clock clock = Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
+		EventSnapshot event = new EventSnapshot(
+				eventId,
+				2,
+				EventStatus.PUBLISHED,
+				Instant.parse("2026-12-01T09:00:00Z"),
+				Instant.parse("2026-12-01T18:00:00Z"));
+		RegistrationService service = new RegistrationService(clock, new FixedEventLookup(event));
+
+		Registration registration = service.register(studentId, eventId);
+
+		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
+		assertThat((Object) registration.remainingSeats()).isEqualTo(event.capacity() - 1);
+	}
+
 	private static final class FixedEventLookup implements EventLookup {
 
 		private final EventSnapshot event;
