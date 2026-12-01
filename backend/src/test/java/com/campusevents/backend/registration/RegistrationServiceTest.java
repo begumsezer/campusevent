@@ -109,6 +109,33 @@ class RegistrationServiceTest {
 		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
 	}
 
+	@Test
+	void rejectsRegistrationAtExactClosesAt() {
+		assertRegistrationClosedAt(Instant.parse("2026-12-01T18:00:00Z"));
+	}
+
+	@Test
+	void rejectsRegistrationAfterClosesAt() {
+		assertRegistrationClosedAt(Instant.parse("2026-12-01T18:00:01Z"));
+	}
+
+	private void assertRegistrationClosedAt(Instant now) {
+		Instant opensAt = Instant.parse("2026-12-01T09:00:00Z");
+		Instant closesAt = Instant.parse("2026-12-01T18:00:00Z");
+		EventSnapshot event = publishedEvent(opensAt, closesAt);
+		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
+		RegistrationService service = serviceFor(event, registrations, Clock.fixed(now, ZoneOffset.UTC));
+
+		assertThatThrownBy(() -> service.register(STUDENT_ID, EVENT_ID))
+				.isInstanceOf(RegistrationClosedException.class)
+				.satisfies(thrown -> {
+					RegistrationClosedException closed = (RegistrationClosedException) thrown;
+					assertThat(closed.code()).isEqualTo("REGISTRATION_CLOSED");
+					assertThat(closed.httpStatus()).isEqualTo(422);
+				});
+		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isZero();
+	}
+
 	private static EventSnapshot publishedOpenEvent() {
 		return publishedEvent(Instant.parse("2026-12-01T09:00:00Z"), Instant.parse("2026-12-01T18:00:00Z"));
 	}
