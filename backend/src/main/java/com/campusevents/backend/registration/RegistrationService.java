@@ -18,6 +18,11 @@ public class RegistrationService {
 	}
 
 	public Registration register(UUID studentId, UUID eventId) {
-		return new Registration(RegistrationStatus.CONFIRMED, events.findById(eventId).capacity() - 1);
+		if (registrations.countByStudentIdAndEventId(studentId, eventId) > 0) {
+			throw new DuplicateRegistrationException();
+		}
+		Registration registration = new Registration(RegistrationStatus.CONFIRMED, events.findById(eventId).capacity() - 1);
+		registrations.save(studentId, eventId, registration);
+		return registration;
 	}
 }
