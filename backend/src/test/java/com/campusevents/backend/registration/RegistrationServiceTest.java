@@ -81,17 +81,37 @@ class RegistrationServiceTest {
 		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isEqualTo(1);
 	}
 
+	@Test
+	void rejectsRegistrationBeforeOpensAt() {
+		Instant opensAt = Instant.parse("2026-12-01T09:00:00Z");
+		EventSnapshot event = publishedEvent(opensAt, Instant.parse("2026-12-01T18:00:00Z"));
+		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
+		RegistrationService service = serviceFor(event, registrations, Clock.fixed(opensAt.minusSeconds(1), ZoneOffset.UTC));
+
+		assertThatThrownBy(() -> service.register(STUDENT_ID, EVENT_ID))
+				.isInstanceOf(RegistrationClosedException.class)
+				.satisfies(thrown -> {
+					RegistrationClosedException closed = (RegistrationClosedException) thrown;
+					assertThat(closed.code()).isEqualTo("REGISTRATION_CLOSED");
+					assertThat(closed.httpStatus()).isEqualTo(422);
+				});
+		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isZero();
+	}
+
 	private static EventSnapshot publishedOpenEvent() {
-		return new EventSnapshot(
-				EVENT_ID,
-				2,
-				EventStatus.PUBLISHED,
-				Instant.parse("2026-12-01T09:00:00Z"),
-				Instant.parse("2026-12-01T18:00:00Z"));
+		return publishedEvent(Instant.parse("2026-12-01T09:00:00Z"), Instant.parse("2026-12-01T18:00:00Z"));
+	}
+
+	private static EventSnapshot publishedEvent(Instant opensAt, Instant closesAt) {
+		return new EventSnapshot(EVENT_ID, 2, EventStatus.PUBLISHED, opensAt, closesAt);
 	}
 
 	private static RegistrationService serviceFor(EventSnapshot event, RegistrationRepository registrations) {
-		return new RegistrationService(CLOCK, new FixedEventLookup(event), registrations);
+		return serviceFor(event, registrations, CLOCK);
+	}
+
+	private static RegistrationService serviceFor(EventSnapshot event, RegistrationRepository registrations, Clock clock) {
+		return new RegistrationService(clock, new FixedEventLookup(event), registrations);
 	}
 
 	private static final class FixedEventLookup implements EventLookup {
