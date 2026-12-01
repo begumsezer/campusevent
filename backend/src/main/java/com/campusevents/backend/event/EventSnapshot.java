@@ -1,10 +1,9 @@
 package com.campusevents.backend.event;
 
 import java.time.Instant;
-import java.util.UUID;
 
 public record EventSnapshot(
-		UUID id,
+		Long id,
 		int capacity,
 		EventStatus status,
 		Instant registrationOpensAt,

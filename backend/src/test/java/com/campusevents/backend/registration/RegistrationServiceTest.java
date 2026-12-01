@@ -8,13 +8,13 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,25 +24,28 @@ import com.campusevents.backend.event.EventStatus;
 
 class RegistrationServiceTest {
 
-	private static final UUID STUDENT_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
-	private static final UUID EVENT_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+	private static final Long STUDENT_ID = 1L;
+	private static final Long OTHER_STUDENT_ID = 3L;
+	private static final Long EVENT_ID = 2L;
 	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
 
 	@Test
 	void registersConfirmedWhenEventIsPublishedOpenAndHasCapacity() {
-		Registration registration = serviceFor(publishedOpenEvent(), new InMemoryRegistrationRepository())
-				.register(STUDENT_ID, EVENT_ID);
+		RegistrationResult result = serviceFor(publishedOpenEvent(), new InMemoryRegistrationRepository())
+				.register(EVENT_ID, STUDENT_ID);
 
-		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
+		assertThat(result.registration().id()).isEqualTo(1L);
+		assertThat(result.registration().status()).isEqualTo(RegistrationStatus.CONFIRMED);
+		assertThat(result.registration().joinedAt()).isEqualTo(CLOCK.instant());
 	}
 
 	@Test
 	void returnsConfirmedStatusAndRemainingSeats() {
 		EventSnapshot event = publishedOpenEvent();
-		Registration registration = serviceFor(event, new InMemoryRegistrationRepository()).register(STUDENT_ID, EVENT_ID);
+		RegistrationResult result = serviceFor(event, new InMemoryRegistrationRepository()).register(EVENT_ID, STUDENT_ID);
 
-		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
-		assertThat((Object) registration.remainingSeats()).isEqualTo(event.capacity() - 1);
+		assertThat(result.registration().status()).isEqualTo(RegistrationStatus.CONFIRMED);
+		assertThat(result.remainingSeats()).isEqualTo(event.capacity() - 1);
 	}
 
 	@Test
@@ -50,9 +53,9 @@ class RegistrationServiceTest {
 		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
 		RegistrationService service = serviceFor(publishedOpenEvent(), registrations);
 
-		service.register(STUDENT_ID, EVENT_ID);
+		service.register(EVENT_ID, STUDENT_ID);
 
-		assertThatThrownBy(() -> service.register(STUDENT_ID, EVENT_ID))
+		assertThatThrownBy(() -> service.register(EVENT_ID, STUDENT_ID))
 				.isInstanceOf(DuplicateRegistrationException.class)
 				.satisfies(thrown -> {
 					DuplicateRegistrationException duplicate = (DuplicateRegistrationException) thrown;
@@ -64,7 +67,6 @@ class RegistrationServiceTest {
 
 	@Test
 	void rejectsRegistrationWhenCapacityIsFull() {
-		UUID otherStudentId = UUID.fromString("33333333-3333-3333-3333-333333333333");
 		EventSnapshot event = new EventSnapshot(
 				EVENT_ID,
 				1,
@@ -74,16 +76,16 @@ class RegistrationServiceTest {
 		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
 		RegistrationService service = serviceFor(event, registrations);
 
-		service.register(STUDENT_ID, EVENT_ID);
+		service.register(EVENT_ID, STUDENT_ID);
 
-		assertThatThrownBy(() -> service.register(otherStudentId, EVENT_ID))
+		assertThatThrownBy(() -> service.register(EVENT_ID, OTHER_STUDENT_ID))
 				.isInstanceOf(EventFullException.class)
 				.satisfies(thrown -> {
 					EventFullException full = (EventFullException) thrown;
 					assertThat(full.code()).isEqualTo("EVENT_FULL");
 					assertThat(full.httpStatus()).isEqualTo(409);
 				});
-		assertThat(registrations.countByStudentIdAndEventId(otherStudentId, EVENT_ID)).isZero();
+		assertThat(registrations.countByStudentIdAndEventId(OTHER_STUDENT_ID, EVENT_ID)).isZero();
 		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isEqualTo(1);
 	}
 
@@ -94,7 +96,7 @@ class RegistrationServiceTest {
 		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
 		RegistrationService service = serviceFor(event, registrations, Clock.fixed(opensAt.minusSeconds(1), ZoneOffset.UTC));
 
-		assertThatThrownBy(() -> service.register(STUDENT_ID, EVENT_ID))
+		assertThatThrownBy(() -> service.register(EVENT_ID, STUDENT_ID))
 				.isInstanceOf(RegistrationClosedException.class)
 				.satisfies(thrown -> {
 					RegistrationClosedException closed = (RegistrationClosedException) thrown;
@@ -108,11 +110,12 @@ class RegistrationServiceTest {
 	void acceptsRegistrationAtExactOpensAt() {
 		Instant opensAt = Instant.parse("2026-12-01T09:00:00Z");
 		EventSnapshot event = publishedEvent(opensAt, Instant.parse("2026-12-01T18:00:00Z"));
-		RegistrationService service = serviceFor(event, new InMemoryRegistrationRepository(), Clock.fixed(opensAt, ZoneOffset.UTC));
+		Clock clock = Clock.fixed(opensAt, ZoneOffset.UTC);
+		RegistrationResult result = serviceFor(event, new InMemoryRegistrationRepository(), clock)
+				.register(EVENT_ID, STUDENT_ID);
 
-		Registration registration = service.register(STUDENT_ID, EVENT_ID);
-
-		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
+		assertThat(result.registration().status()).isEqualTo(RegistrationStatus.CONFIRMED);
+		assertThat(result.registration().joinedAt()).isEqualTo(opensAt);
 	}
 
 	@Test
@@ -126,7 +129,7 @@ class RegistrationServiceTest {
 		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
 		RegistrationService service = serviceFor(event, registrations);
 
-		assertThatThrownBy(() -> service.register(STUDENT_ID, EVENT_ID))
+		assertThatThrownBy(() -> service.register(EVENT_ID, STUDENT_ID))
 				.isInstanceOf(RegistrationClosedException.class)
 				.satisfies(thrown -> {
 					RegistrationClosedException closed = (RegistrationClosedException) thrown;
@@ -138,7 +141,6 @@ class RegistrationServiceTest {
 
 	@Test
 	void confirmsExactlyOneRegistrationWhenTwoStudentsRequestTheLastSeat() throws Exception {
-		UUID otherStudentId = UUID.fromString("33333333-3333-3333-3333-333333333333");
 		EventSnapshot event = new EventSnapshot(
 				EVENT_ID,
 				1,
@@ -151,7 +153,7 @@ class RegistrationServiceTest {
 		ExecutorService pool = Executors.newFixedThreadPool(2);
 		try {
 			Future<Object> first = pool.submit(() -> registerAfter(start, service, STUDENT_ID));
-			Future<Object> second = pool.submit(() -> registerAfter(start, service, otherStudentId));
+			Future<Object> second = pool.submit(() -> registerAfter(start, service, OTHER_STUDENT_ID));
 			List<Object> results = List.of(first.get(2, TimeUnit.SECONDS), second.get(2, TimeUnit.SECONDS));
 
 			assertThat(results).filteredOn(RegistrationStatus.CONFIRMED::equals).hasSize(1);
@@ -162,10 +164,10 @@ class RegistrationServiceTest {
 		}
 	}
 
-	private static Object registerAfter(CyclicBarrier start, RegistrationService service, UUID studentId) {
+	private static Object registerAfter(CyclicBarrier start, RegistrationService service, Long studentId) {
 		try {
 			start.await(2, TimeUnit.SECONDS);
-			return service.register(studentId, EVENT_ID).status();
+			return service.register(EVENT_ID, studentId).registration().status();
 		} catch (EventFullException full) {
 			return full;
 		} catch (Exception failure) {
@@ -190,7 +192,7 @@ class RegistrationServiceTest {
 		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
 		RegistrationService service = serviceFor(event, registrations, Clock.fixed(now, ZoneOffset.UTC));
 
-		assertThatThrownBy(() -> service.register(STUDENT_ID, EVENT_ID))
+		assertThatThrownBy(() -> service.register(EVENT_ID, STUDENT_ID))
 				.isInstanceOf(RegistrationClosedException.class)
 				.satisfies(thrown -> {
 					RegistrationClosedException closed = (RegistrationClosedException) thrown;
@@ -225,7 +227,7 @@ class RegistrationServiceTest {
 		}
 
 		@Override
-		public EventSnapshot findById(UUID eventId) {
+		public EventSnapshot findById(Long eventId) {
 			return event.id().equals(eventId) ? event : null;
 		}
 	}
@@ -233,7 +235,8 @@ class RegistrationServiceTest {
 	private static final class InMemoryRegistrationRepository implements RegistrationRepository {
 
 		private final Map<String, Integer> counts = new ConcurrentHashMap<>();
-		private final Map<UUID, Integer> countsByEvent = new ConcurrentHashMap<>();
+		private final Map<Long, Integer> countsByEvent = new ConcurrentHashMap<>();
+		private final AtomicLong ids = new AtomicLong();
 		private final long countDelayMillis;
 
 		private InMemoryRegistrationRepository() {
@@ -245,18 +248,23 @@ class RegistrationServiceTest {
 		}
 
 		@Override
-		public void save(UUID studentId, UUID eventId, Registration registration) {
+		public long nextId() {
+			return ids.incrementAndGet();
+		}
+
+		@Override
+		public void save(Long studentId, Long eventId, Registration registration) {
 			counts.merge(key(studentId, eventId), 1, Integer::sum);
 			countsByEvent.merge(eventId, 1, Integer::sum);
 		}
 
 		@Override
-		public int countByStudentIdAndEventId(UUID studentId, UUID eventId) {
+		public int countByStudentIdAndEventId(Long studentId, Long eventId) {
 			return counts.getOrDefault(key(studentId, eventId), 0);
 		}
 
 		@Override
-		public int countByEventId(UUID eventId) {
+		public int countByEventId(Long eventId) {
 			int count = countsByEvent.getOrDefault(eventId, 0);
 			if (countDelayMillis > 0) {
 				try {
@@ -268,7 +276,7 @@ class RegistrationServiceTest {
 			return count;
 		}
 
-		private static String key(UUID studentId, UUID eventId) {
+		private static String key(Long studentId, Long eventId) {
 			return studentId + ":" + eventId;
 		}
 	}

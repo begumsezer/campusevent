@@ -1,12 +1,12 @@
 package com.campusevents.backend.registration;
 
-import java.util.UUID;
-
 public interface RegistrationRepository {
 
-	void save(UUID studentId, UUID eventId, Registration registration);
+	long nextId();
 
-	int countByStudentIdAndEventId(UUID studentId, UUID eventId);
+	void save(Long studentId, Long eventId, Registration registration);
 
-	int countByEventId(UUID eventId);
+	int countByStudentIdAndEventId(Long studentId, Long eventId);
+
+	int countByEventId(Long eventId);
 }

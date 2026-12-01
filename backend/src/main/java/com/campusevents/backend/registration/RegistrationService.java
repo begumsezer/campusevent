@@ -2,7 +2,6 @@ package com.campusevents.backend.registration;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.campusevents.backend.event.EventLookup;
@@ -14,7 +13,7 @@ public class RegistrationService {
 	private final Clock clock;
 	private final EventLookup events;
 	private final RegistrationRepository registrations;
-	private final ConcurrentHashMap<UUID, Object> registrationLocks = new ConcurrentHashMap<>();
+	private final ConcurrentHashMap<Long, Object> registrationLocks = new ConcurrentHashMap<>();
 
 	public RegistrationService(Clock clock, EventLookup events, RegistrationRepository registrations) {
 		this.clock = clock;
@@ -22,22 +21,22 @@ public class RegistrationService {
 		this.registrations = registrations;
 	}
 
-	public Registration register(UUID studentId, UUID eventId) {
+	public RegistrationResult register(Long eventId, Long studentId) {
 		// One registration at a time per event. Persistence will lock the event row with SELECT FOR UPDATE.
 		synchronized (registrationLocks.computeIfAbsent(eventId, ignored -> new Object())) {
-			return registerWhileHoldingEventLock(studentId, eventId);
+			return registerWhileHoldingEventLock(eventId, studentId);
 		}
 	}
 
-	private Registration registerWhileHoldingEventLock(UUID studentId, UUID eventId) {
+	private RegistrationResult registerWhileHoldingEventLock(Long eventId, Long studentId) {
 		EventSnapshot event = events.findById(eventId);
 		rejectIfOutsideRegistrationWindow(event);
-		rejectIfAlreadyRegistered(studentId, eventId);
+		rejectIfAlreadyRegistered(eventId, studentId);
 		rejectIfEventIsFull(event);
 		int remainingSeats = event.capacity() - registrations.countByEventId(eventId) - 1;
-		Registration registration = new Registration(RegistrationStatus.CONFIRMED, remainingSeats);
+		Registration registration = new Registration(registrations.nextId(), RegistrationStatus.CONFIRMED, clock.instant());
 		registrations.save(studentId, eventId, registration);
-		return registration;
+		return new RegistrationResult(registration, remainingSeats);
 	}
 
 	private void rejectIfOutsideRegistrationWindow(EventSnapshot event) {
@@ -49,7 +48,7 @@ public class RegistrationService {
 		}
 	}
 
-	private void rejectIfAlreadyRegistered(UUID studentId, UUID eventId) {
+	private void rejectIfAlreadyRegistered(Long eventId, Long studentId) {
 		if (registrations.countByStudentIdAndEventId(studentId, eventId) > 0) {
 			throw new DuplicateRegistrationException();
 		}
