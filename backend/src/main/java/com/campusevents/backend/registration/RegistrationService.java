@@ -3,6 +3,7 @@ package com.campusevents.backend.registration;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventSnapshot;
@@ -13,6 +14,7 @@ public class RegistrationService {
 	private final Clock clock;
 	private final EventLookup events;
 	private final RegistrationRepository registrations;
+	private final ConcurrentHashMap<UUID, Object> registrationLocks = new ConcurrentHashMap<>();
 
 	public RegistrationService(Clock clock, EventLookup events, RegistrationRepository registrations) {
 		this.clock = clock;
@@ -21,6 +23,13 @@ public class RegistrationService {
 	}
 
 	public Registration register(UUID studentId, UUID eventId) {
+		// One registration at a time per event. Persistence will lock the event row with SELECT FOR UPDATE.
+		synchronized (registrationLocks.computeIfAbsent(eventId, ignored -> new Object())) {
+			return registerWhileHoldingEventLock(studentId, eventId);
+		}
+	}
+
+	private Registration registerWhileHoldingEventLock(UUID studentId, UUID eventId) {
 		EventSnapshot event = events.findById(eventId);
 		rejectIfOutsideRegistrationWindow(event);
 		rejectIfAlreadyRegistered(studentId, eventId);
