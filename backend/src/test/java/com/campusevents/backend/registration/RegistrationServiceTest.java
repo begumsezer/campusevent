@@ -18,38 +18,22 @@ import com.campusevents.backend.event.EventStatus;
 
 class RegistrationServiceTest {
 
+	private static final UUID STUDENT_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+	private static final UUID EVENT_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
+
 	@Test
 	void registersConfirmedWhenEventIsPublishedOpenAndHasCapacity() {
-		UUID studentId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-		UUID eventId = UUID.fromString("22222222-2222-2222-2222-222222222222");
-		Clock clock = Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
-		EventSnapshot event = new EventSnapshot(
-				eventId,
-				2,
-				EventStatus.PUBLISHED,
-				Instant.parse("2026-12-01T09:00:00Z"),
-				Instant.parse("2026-12-01T18:00:00Z"));
-		RegistrationService service = new RegistrationService(clock, new FixedEventLookup(event), new InMemoryRegistrationRepository());
-
-		Registration registration = service.register(studentId, eventId);
+		Registration registration = serviceFor(publishedOpenEvent(), new InMemoryRegistrationRepository())
+				.register(STUDENT_ID, EVENT_ID);
 
 		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
 	}
 
 	@Test
 	void returnsConfirmedStatusAndRemainingSeats() {
-		UUID studentId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-		UUID eventId = UUID.fromString("22222222-2222-2222-2222-222222222222");
-		Clock clock = Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
-		EventSnapshot event = new EventSnapshot(
-				eventId,
-				2,
-				EventStatus.PUBLISHED,
-				Instant.parse("2026-12-01T09:00:00Z"),
-				Instant.parse("2026-12-01T18:00:00Z"));
-		RegistrationService service = new RegistrationService(clock, new FixedEventLookup(event), new InMemoryRegistrationRepository());
-
-		Registration registration = service.register(studentId, eventId);
+		EventSnapshot event = publishedOpenEvent();
+		Registration registration = serviceFor(event, new InMemoryRegistrationRepository()).register(STUDENT_ID, EVENT_ID);
 
 		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
 		assertThat((Object) registration.remainingSeats()).isEqualTo(event.capacity() - 1);
@@ -57,28 +41,32 @@ class RegistrationServiceTest {
 
 	@Test
 	void rejectsDuplicateRegistration() {
-		UUID studentId = UUID.fromString("11111111-1111-1111-1111-111111111111");
-		UUID eventId = UUID.fromString("22222222-2222-2222-2222-222222222222");
-		Clock clock = Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
-		EventSnapshot event = new EventSnapshot(
-				eventId,
-				2,
-				EventStatus.PUBLISHED,
-				Instant.parse("2026-12-01T09:00:00Z"),
-				Instant.parse("2026-12-01T18:00:00Z"));
 		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
-		RegistrationService service = new RegistrationService(clock, new FixedEventLookup(event), registrations);
+		RegistrationService service = serviceFor(publishedOpenEvent(), registrations);
 
-		service.register(studentId, eventId);
+		service.register(STUDENT_ID, EVENT_ID);
 
-		assertThatThrownBy(() -> service.register(studentId, eventId))
+		assertThatThrownBy(() -> service.register(STUDENT_ID, EVENT_ID))
 				.isInstanceOf(DuplicateRegistrationException.class)
 				.satisfies(thrown -> {
 					DuplicateRegistrationException duplicate = (DuplicateRegistrationException) thrown;
 					assertThat(duplicate.code()).isEqualTo("DUPLICATE_REGISTRATION");
 					assertThat(duplicate.httpStatus()).isEqualTo(409);
 				});
-		assertThat(registrations.countByStudentIdAndEventId(studentId, eventId)).isEqualTo(1);
+		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isEqualTo(1);
+	}
+
+	private static EventSnapshot publishedOpenEvent() {
+		return new EventSnapshot(
+				EVENT_ID,
+				2,
+				EventStatus.PUBLISHED,
+				Instant.parse("2026-12-01T09:00:00Z"),
+				Instant.parse("2026-12-01T18:00:00Z"));
+	}
+
+	private static RegistrationService serviceFor(EventSnapshot event, RegistrationRepository registrations) {
+		return new RegistrationService(CLOCK, new FixedEventLookup(event), registrations);
 	}
 
 	private static final class FixedEventLookup implements EventLookup {
