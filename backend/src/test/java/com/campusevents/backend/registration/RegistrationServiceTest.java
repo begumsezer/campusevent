@@ -56,6 +56,31 @@ class RegistrationServiceTest {
 		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isEqualTo(1);
 	}
 
+	@Test
+	void rejectsRegistrationWhenCapacityIsFull() {
+		UUID otherStudentId = UUID.fromString("33333333-3333-3333-3333-333333333333");
+		EventSnapshot event = new EventSnapshot(
+				EVENT_ID,
+				1,
+				EventStatus.PUBLISHED,
+				Instant.parse("2026-12-01T09:00:00Z"),
+				Instant.parse("2026-12-01T18:00:00Z"));
+		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
+		RegistrationService service = serviceFor(event, registrations);
+
+		service.register(STUDENT_ID, EVENT_ID);
+
+		assertThatThrownBy(() -> service.register(otherStudentId, EVENT_ID))
+				.isInstanceOf(EventFullException.class)
+				.satisfies(thrown -> {
+					EventFullException full = (EventFullException) thrown;
+					assertThat(full.code()).isEqualTo("EVENT_FULL");
+					assertThat(full.httpStatus()).isEqualTo(409);
+				});
+		assertThat(registrations.countByStudentIdAndEventId(otherStudentId, EVENT_ID)).isZero();
+		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isEqualTo(1);
+	}
+
 	private static EventSnapshot publishedOpenEvent() {
 		return new EventSnapshot(
 				EVENT_ID,
