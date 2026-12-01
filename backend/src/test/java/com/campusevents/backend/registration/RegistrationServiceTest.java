@@ -110,6 +110,27 @@ class RegistrationServiceTest {
 	}
 
 	@Test
+	void rejectsRegistrationWhenEventIsNotPublished() {
+		EventSnapshot event = new EventSnapshot(
+				EVENT_ID,
+				2,
+				EventStatus.DRAFT,
+				Instant.parse("2026-12-01T09:00:00Z"),
+				Instant.parse("2026-12-01T18:00:00Z"));
+		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
+		RegistrationService service = serviceFor(event, registrations);
+
+		assertThatThrownBy(() -> service.register(STUDENT_ID, EVENT_ID))
+				.isInstanceOf(RegistrationClosedException.class)
+				.satisfies(thrown -> {
+					RegistrationClosedException closed = (RegistrationClosedException) thrown;
+					assertThat(closed.code()).isEqualTo("REGISTRATION_CLOSED");
+					assertThat(closed.httpStatus()).isEqualTo(422);
+				});
+		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isZero();
+	}
+
+	@Test
 	void rejectsRegistrationAtExactClosesAt() {
 		assertRegistrationClosedAt(Instant.parse("2026-12-01T18:00:00Z"));
 	}
