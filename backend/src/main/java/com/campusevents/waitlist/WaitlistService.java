@@ -1,13 +1,18 @@
 package com.campusevents.waitlist;
 
 import java.time.Clock;
+import java.util.Comparator;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.campusevents.registration.DuplicateRegistrationException;
 import com.campusevents.registration.Registration;
+import com.campusevents.registration.RegistrationNotFoundException;
 import com.campusevents.registration.RegistrationRepository;
+import com.campusevents.registration.RegistrationStatus;
 
-/** Waiting-list rules (BR-4, SR-4). Not implemented yet (TDD Red). */
+/** Waiting-list rules (BR-4, SR-4). */
 @Service
 public class WaitlistService {
 
@@ -19,15 +24,46 @@ public class WaitlistService {
         this.clock = clock;
     }
 
-    public Registration joinWaitlist(long eventId, int capacity, long studentId) {
-        return null;
+    public synchronized Registration joinWaitlist(long eventId, int capacity, long studentId) {
+        List<Registration> registrations = repository.findByEventId(eventId);
+        for (Registration r : registrations) {
+            if (r.studentId() == studentId && r.isActive()) {
+                throw new DuplicateRegistrationException(eventId, studentId);
+            }
+        }
+        long confirmed = registrations.stream().filter(r -> r.status() == RegistrationStatus.CONFIRMED).count();
+        if (confirmed < capacity) {
+            throw new EventNotFullException(eventId);
+        }
+        long waitlisted = registrations.stream().filter(r -> r.status() == RegistrationStatus.WAITLISTED).count();
+        int limit = capacity / 2;
+        if (waitlisted >= limit) {
+            throw new WaitlistFullException(eventId, limit);
+        }
+        return repository.save(Registration.newRegistration(eventId, studentId, RegistrationStatus.WAITLISTED,
+                clock.instant()));
     }
 
     public MyRegistrationView getMyRegistration(long eventId, long studentId) {
-        return null;
+        List<Registration> registrations = repository.findByEventId(eventId);
+        Registration mine = registrations.stream()
+                .filter(r -> r.studentId() == studentId && r.isActive())
+                .findFirst()
+                .orElseThrow(() -> new RegistrationNotFoundException(eventId, studentId));
+        Integer position = null;
+        if (mine.status() == RegistrationStatus.WAITLISTED) {
+            List<Registration> queue = registrations.stream()
+                    .filter(r -> r.status() == RegistrationStatus.WAITLISTED)
+                    .sorted(Comparator.comparing(Registration::joinedAt).thenComparing(Registration::id))
+                    .toList();
+            position = queue.indexOf(mine) + 1;
+        }
+        return new MyRegistrationView(mine.id(), eventId, mine.status(), position);
     }
 
     public long confirmedCount(long eventId) {
-        return 0;
+        return repository.findByEventId(eventId).stream()
+                .filter(r -> r.status() == RegistrationStatus.CONFIRMED)
+                .count();
     }
 }
