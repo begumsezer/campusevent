@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventSnapshot;
+import com.campusevents.backend.event.EventStatus;
 
 public class RegistrationService {
 
@@ -32,7 +33,9 @@ public class RegistrationService {
 
 	private void rejectIfOutsideRegistrationWindow(EventSnapshot event) {
 		Instant now = clock.instant();
-		if (now.isBefore(event.registrationOpensAt()) || !now.isBefore(event.registrationClosesAt())) {
+		if (event.status() != EventStatus.PUBLISHED
+				|| now.isBefore(event.registrationOpensAt())
+				|| !now.isBefore(event.registrationClosesAt())) {
 			throw new RegistrationClosedException();
 		}
 	}
