@@ -1,6 +1,7 @@
 package com.campusevents.backend.registration;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.campusevents.backend.event.EventLookup;
@@ -19,13 +20,21 @@ public class RegistrationService {
 	}
 
 	public Registration register(UUID studentId, UUID eventId) {
-		rejectIfAlreadyRegistered(studentId, eventId);
 		EventSnapshot event = events.findById(eventId);
+		rejectIfBeforeOpening(event);
+		rejectIfAlreadyRegistered(studentId, eventId);
 		rejectIfEventIsFull(event);
 		int remainingSeats = event.capacity() - registrations.countByEventId(eventId) - 1;
 		Registration registration = new Registration(RegistrationStatus.CONFIRMED, remainingSeats);
 		registrations.save(studentId, eventId, registration);
 		return registration;
+	}
+
+	private void rejectIfBeforeOpening(EventSnapshot event) {
+		Instant now = clock.instant();
+		if (now.isBefore(event.registrationOpensAt())) {
+			throw new RegistrationClosedException();
+		}
 	}
 
 	private void rejectIfAlreadyRegistered(UUID studentId, UUID eventId) {

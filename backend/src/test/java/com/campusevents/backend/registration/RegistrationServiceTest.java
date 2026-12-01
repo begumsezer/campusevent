@@ -98,6 +98,17 @@ class RegistrationServiceTest {
 		assertThat(registrations.countByStudentIdAndEventId(STUDENT_ID, EVENT_ID)).isZero();
 	}
 
+	@Test
+	void acceptsRegistrationAtExactOpensAt() {
+		Instant opensAt = Instant.parse("2026-12-01T09:00:00Z");
+		EventSnapshot event = publishedEvent(opensAt, Instant.parse("2026-12-01T18:00:00Z"));
+		RegistrationService service = serviceFor(event, new InMemoryRegistrationRepository(), Clock.fixed(opensAt, ZoneOffset.UTC));
+
+		Registration registration = service.register(STUDENT_ID, EVENT_ID);
+
+		assertThat(registration.status()).isEqualTo(RegistrationStatus.CONFIRMED);
+	}
+
 	private static EventSnapshot publishedOpenEvent() {
 		return publishedEvent(Instant.parse("2026-12-01T09:00:00Z"), Instant.parse("2026-12-01T18:00:00Z"));
 	}
