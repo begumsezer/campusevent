@@ -21,7 +21,7 @@ public class RegistrationService {
 
 	public Registration register(UUID studentId, UUID eventId) {
 		EventSnapshot event = events.findById(eventId);
-		rejectIfBeforeOpening(event);
+		rejectIfOutsideRegistrationWindow(event);
 		rejectIfAlreadyRegistered(studentId, eventId);
 		rejectIfEventIsFull(event);
 		int remainingSeats = event.capacity() - registrations.countByEventId(eventId) - 1;
@@ -30,9 +30,9 @@ public class RegistrationService {
 		return registration;
 	}
 
-	private void rejectIfBeforeOpening(EventSnapshot event) {
+	private void rejectIfOutsideRegistrationWindow(EventSnapshot event) {
 		Instant now = clock.instant();
-		if (now.isBefore(event.registrationOpensAt())) {
+		if (now.isBefore(event.registrationOpensAt()) || !now.isBefore(event.registrationClosesAt())) {
 			throw new RegistrationClosedException();
 		}
 	}
