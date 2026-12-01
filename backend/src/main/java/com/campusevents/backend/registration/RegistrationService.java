@@ -16,6 +16,6 @@ public class RegistrationService {
 	}
 
 	public Registration register(UUID studentId, UUID eventId) {
-		return new Registration(RegistrationStatus.CONFIRMED, null);
+		return new Registration(RegistrationStatus.CONFIRMED, events.findById(eventId).capacity() - 1);
 	}
 }
