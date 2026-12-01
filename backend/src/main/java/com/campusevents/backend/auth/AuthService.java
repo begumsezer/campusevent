@@ -4,11 +4,28 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 public class AuthService {
 
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
-        // Not implemented yet (TDD Reject phase)
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     public String login(String email, String rawPassword) {
-        return "";
+        if (email == null || rawPassword == null) {
+            throw new InvalidCredentialsException("Invalid email or password");
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new InvalidCredentialsException("Invalid email or password"));
+
+        if (!user.isActive() || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
+            throw new InvalidCredentialsException("Invalid email or password");
+        }
+
+        return jwtService.generateToken(user.getEmail(), user.getRole());
     }
 }
