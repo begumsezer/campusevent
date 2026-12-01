@@ -111,15 +111,22 @@ class RegistrationServiceTest {
 	private static final class InMemoryRegistrationRepository implements RegistrationRepository {
 
 		private final Map<String, Integer> counts = new HashMap<>();
+		private final Map<UUID, Integer> countsByEvent = new HashMap<>();
 
 		@Override
 		public void save(UUID studentId, UUID eventId, Registration registration) {
 			counts.merge(key(studentId, eventId), 1, Integer::sum);
+			countsByEvent.merge(eventId, 1, Integer::sum);
 		}
 
 		@Override
 		public int countByStudentIdAndEventId(UUID studentId, UUID eventId) {
 			return counts.getOrDefault(key(studentId, eventId), 0);
+		}
+
+		@Override
+		public int countByEventId(UUID eventId) {
+			return countsByEvent.getOrDefault(eventId, 0);
 		}
 
 		private static String key(UUID studentId, UUID eventId) {

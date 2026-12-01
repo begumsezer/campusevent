@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.UUID;
 
 import com.campusevents.backend.event.EventLookup;
+import com.campusevents.backend.event.EventSnapshot;
 
 public class RegistrationService {
 
@@ -19,7 +20,9 @@ public class RegistrationService {
 
 	public Registration register(UUID studentId, UUID eventId) {
 		rejectIfAlreadyRegistered(studentId, eventId);
-		int remainingSeats = events.findById(eventId).capacity() - 1;
+		EventSnapshot event = events.findById(eventId);
+		rejectIfEventIsFull(event);
+		int remainingSeats = event.capacity() - registrations.countByEventId(eventId) - 1;
 		Registration registration = new Registration(RegistrationStatus.CONFIRMED, remainingSeats);
 		registrations.save(studentId, eventId, registration);
 		return registration;
@@ -28,6 +31,13 @@ public class RegistrationService {
 	private void rejectIfAlreadyRegistered(UUID studentId, UUID eventId) {
 		if (registrations.countByStudentIdAndEventId(studentId, eventId) > 0) {
 			throw new DuplicateRegistrationException();
+		}
+	}
+
+	// B10 replaces this rejection with a waiting-list registration.
+	private void rejectIfEventIsFull(EventSnapshot event) {
+		if (registrations.countByEventId(event.id()) >= event.capacity()) {
+			throw new EventFullException();
 		}
 	}
 }
