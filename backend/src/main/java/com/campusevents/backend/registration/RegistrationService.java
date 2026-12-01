@@ -16,6 +16,6 @@ public class RegistrationService {
 	}
 
 	public Registration register(UUID studentId, UUID eventId) {
-		return new Registration(null);
+		return new Registration(RegistrationStatus.CONFIRMED);
 	}
 }
