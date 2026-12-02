@@ -7,18 +7,27 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventSnapshot;
 import com.campusevents.backend.event.EventStatus;
+import com.campusevents.registration.DuplicateRegistrationException;
+import com.campusevents.registration.Registration;
+import com.campusevents.registration.RegistrationRepository;
+import com.campusevents.registration.RegistrationStatus;
+import com.campusevents.waitlist.WaitlistPolicy;
+import com.campusevents.waitlist.WaitlistService;
 
 public class RegistrationService {
 
 	private final Clock clock;
 	private final EventLookup events;
 	private final RegistrationRepository registrations;
+	private final WaitlistService waitlist;
 	private final ConcurrentHashMap<Long, Object> registrationLocks = new ConcurrentHashMap<>();
 
-	public RegistrationService(Clock clock, EventLookup events, RegistrationRepository registrations) {
+	public RegistrationService(Clock clock, EventLookup events, RegistrationRepository registrations,
+			WaitlistService waitlist) {
 		this.clock = clock;
 		this.events = events;
 		this.registrations = registrations;
+		this.waitlist = waitlist;
 	}
 
 	public RegistrationResult register(Long eventId, Long studentId) {
@@ -32,10 +41,15 @@ public class RegistrationService {
 		EventSnapshot event = events.findById(eventId);
 		rejectIfOutsideRegistrationWindow(event);
 		rejectIfAlreadyRegistered(eventId, studentId);
-		rejectIfEventIsFull(event);
-		int remainingSeats = event.capacity() - registrations.countByEventId(eventId) - 1;
-		Registration registration = new Registration(registrations.nextId(), RegistrationStatus.CONFIRMED, clock.instant());
-		registrations.save(studentId, eventId, registration);
+		long confirmed = WaitlistPolicy.countByStatus(registrations.findByEventId(eventId), RegistrationStatus.CONFIRMED);
+		if (confirmed >= event.capacity()) {
+			// B10 owns the waiting list. A full event joins it instead of creating another CONFIRMED registration.
+			Registration waitlisted = waitlist.joinWaitlist(eventId, event.capacity(), studentId);
+			return new RegistrationResult(waitlisted, 0);
+		}
+		Registration registration = registrations.save(Registration.newRegistration(
+				eventId, studentId, RegistrationStatus.CONFIRMED, clock.instant()));
+		int remainingSeats = event.capacity() - (int) confirmed - 1;
 		return new RegistrationResult(registration, remainingSeats);
 	}
 
@@ -49,15 +63,10 @@ public class RegistrationService {
 	}
 
 	private void rejectIfAlreadyRegistered(Long eventId, Long studentId) {
-		if (registrations.countByStudentIdAndEventId(studentId, eventId) > 0) {
-			throw new DuplicateRegistrationException();
-		}
-	}
-
-	// B10 replaces this rejection with a waiting-list registration.
-	private void rejectIfEventIsFull(EventSnapshot event) {
-		if (registrations.countByEventId(event.id()) >= event.capacity()) {
-			throw new EventFullException();
+		boolean alreadyActive = registrations.findByEventId(eventId).stream()
+				.anyMatch(registration -> registration.studentId() == studentId && registration.isActive());
+		if (alreadyActive) {
+			throw new DuplicateRegistrationException(eventId, studentId);
 		}
 	}
 }
