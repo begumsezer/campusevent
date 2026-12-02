@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
 import com.campusevents.backend.BackendApplication;
 import com.campusevents.registration.Registration;
@@ -23,6 +24,7 @@ import com.campusevents.registration.RegistrationStatus;
  * Integration test through the full Spring context: a full event, three students join the waiting list,
  * the third sees WAITLISTED at position 3 over HTTP, and the limit is enforced (SCRUM-33).
  */
+@WithMockUser(roles = "STUDENT")
 @SpringBootTest(classes = BackendApplication.class)
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)

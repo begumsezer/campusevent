@@ -11,12 +11,15 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 
+import com.campusevents.backend.auth.JwtService;
 import com.campusevents.backend.BackendApplication;
 import com.campusevents.registration.RegistrationNotFoundException;
 import com.campusevents.registration.RegistrationStatus;
 
 /** Web-layer tests for GET /api/events/{eventId}/registrations/me (SCRUM-33, AC4). */
+@WithMockUser(roles = "STUDENT")
 @WebMvcTest(WaitlistController.class)
 @ContextConfiguration(classes = BackendApplication.class)
 class WaitlistControllerTest {
@@ -26,6 +29,9 @@ class WaitlistControllerTest {
 
     @MockitoBean
     private WaitlistService waitlistService;
+
+    @MockitoBean
+    private JwtService jwtService;
 
     @Test
     void returnsWaitlistedStatusAndPosition() throws Exception {
