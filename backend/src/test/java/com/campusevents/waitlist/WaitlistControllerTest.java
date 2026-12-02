@@ -1,6 +1,7 @@
 package com.campusevents.waitlist;
 
 import static org.mockito.BDDMockito.given;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,6 +14,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.campusevents.backend.BackendApplication;
+import com.campusevents.backend.auth.JwtService;
 import com.campusevents.registration.RegistrationNotFoundException;
 import com.campusevents.registration.RegistrationStatus;
 
@@ -27,12 +29,17 @@ class WaitlistControllerTest {
     @MockitoBean
     private WaitlistService waitlistService;
 
+    @MockitoBean
+    private JwtService jwtService;
+
     @Test
     void returnsWaitlistedStatusAndPosition() throws Exception {
         given(waitlistService.getMyRegistration(1L, 42L))
                 .willReturn(new MyRegistrationView(7L, 1L, RegistrationStatus.WAITLISTED, 3));
 
-        mockMvc.perform(get("/api/events/1/registrations/me").header("X-Student-Id", "42"))
+        mockMvc.perform(get("/api/events/1/registrations/me")
+                        .with(user("student@mcbu.edu.tr").roles("STUDENT"))
+                        .header("X-Student-Id", "42"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.registrationId").value(7))
                 .andExpect(jsonPath("$.eventId").value(1))
@@ -45,7 +52,9 @@ class WaitlistControllerTest {
         given(waitlistService.getMyRegistration(1L, 42L))
                 .willThrow(new RegistrationNotFoundException(1L, 42L));
 
-        mockMvc.perform(get("/api/events/1/registrations/me").header("X-Student-Id", "42"))
+        mockMvc.perform(get("/api/events/1/registrations/me")
+                        .with(user("student@mcbu.edu.tr").roles("STUDENT"))
+                        .header("X-Student-Id", "42"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("REGISTRATION_NOT_FOUND"));
     }
