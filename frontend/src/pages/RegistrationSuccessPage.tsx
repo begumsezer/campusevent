@@ -1,0 +1,80 @@
+
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import type { Event } from '../types/Event';
+import Button from '../components/Button';
+import './ConfirmationPage.css';
+
+export default function RegistrationSuccessPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const event = location.state?.event as Event | undefined;
+
+  return (
+    <div className="confirmation-page">
+      <header className="events-header">
+        <div className="events-navbar">
+          <Link to="/events" className="events-logo">
+            campus events.
+          </Link>
+
+          <nav className="events-nav">
+            <Link to="/events">Events</Link>
+            <Link to="/login">Sign out</Link>
+          </nav>
+        </div>
+      </header>
+
+      <main className="confirmation-main">
+        <section className="confirmation-card">
+
+          {event ? (
+            <>
+              <div className="confirmation-icon success">
+                ✓
+              </div>
+
+              <h1>Registration Confirmed!</h1>
+
+              <p className="confirmation-description">
+                You have successfully registered for this event.
+              </p>
+
+              <div className="confirmation-event">
+                <h3>{event.title}</h3>
+
+                <p>
+                  {new Date(event.startDate).toLocaleDateString(
+                    'en-US',
+                    {
+                      month: 'long',
+                      day: 'numeric',
+                      year: 'numeric'
+                    }
+                  )}
+                </p>
+
+                <p>{event.location}</p>
+              </div>
+            </>
+          ) : (
+            <>
+              <h1>No registration found</h1>
+
+              <p className="confirmation-description">
+                Please select an event first.
+              </p>
+            </>
+          )}
+
+          <Button
+            fullWidth
+            onClick={() => navigate('/events')}
+          >
+            Back to Events
+          </Button>
+        </section>
+      </main>
+    </div>
+  );
+}
