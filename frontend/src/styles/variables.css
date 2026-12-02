@@ -1,0 +1,27 @@
+
+:root {
+  /* Color palette */
+  --color-primary: #183A32;
+  --color-secondary: #477C63;
+  --color-accent: #F5E6A3;
+  --color-background: #FAF8F1;
+  --color-white: #FFFFFF;
+
+  /* Text colors */
+  --color-text: #183A32;
+  --color-text-muted: #68786E;
+
+  /* Typography */
+  --font-family: 'Inter', sans-serif;
+
+  /* Border radius */
+  --radius-button: 8px;
+  --radius-card: 12px;
+
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+}
