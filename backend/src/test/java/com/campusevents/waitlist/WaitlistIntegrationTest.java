@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 
 import com.campusevents.backend.BackendApplication;
+import com.campusevents.backend.auth.JwtService;
+import com.campusevents.backend.auth.Role;
 import com.campusevents.registration.Registration;
 import com.campusevents.registration.RegistrationRepository;
 import com.campusevents.registration.RegistrationStatus;
@@ -41,6 +43,13 @@ class WaitlistIntegrationTest {
     @Autowired
     private RegistrationRepository repository;
 
+    @Autowired
+    private JwtService jwtService;
+
+    private String studentToken() {
+        return jwtService.generateToken("student@mcbu.edu.tr", Role.STUDENT);
+    }
+
     @Test
     void thirdStudentSeesPositionThreeAndLimitIsEnforced() throws Exception {
         int capacity = 6; // waiting-list limit = 3
@@ -53,12 +62,16 @@ class WaitlistIntegrationTest {
         waitlistService.joinWaitlist(EVENT, capacity, 2L);
         waitlistService.joinWaitlist(EVENT, capacity, 3L);
 
-        mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT).header("X-Student-Id", "3"))
+        mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT)
+                        .header("Authorization", "Bearer " + studentToken())
+                        .header("X-Student-Id", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("WAITLISTED"))
                 .andExpect(jsonPath("$.waitlistPosition").value(3));
 
-        mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT).header("X-Student-Id", "2001"))
+        mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT)
+                        .header("Authorization", "Bearer " + studentToken())
+                        .header("X-Student-Id", "2001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.waitlistPosition").doesNotExist());
@@ -69,7 +82,9 @@ class WaitlistIntegrationTest {
 
     @Test
     void unknownStudentGets404() throws Exception {
-        mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT).header("X-Student-Id", "999"))
+        mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT)
+                        .header("Authorization", "Bearer " + studentToken())
+                        .header("X-Student-Id", "999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("REGISTRATION_NOT_FOUND"));
     }
