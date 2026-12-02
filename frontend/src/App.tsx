@@ -1,3 +1,43 @@
-export default function App() {
-  return <h1>Campus Events</h1>
+
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate
+} from 'react-router-dom';
+
+import LoginPage from './pages/LoginPage';
+import EventListPage from './pages/EventListPage';
+import EventDetailPage from './pages/EventDetailPage';
+import RegistrationSuccessPage from './pages/RegistrationSuccessPage';
+import WaitingListPage from './pages/WaitingListPage';
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Navigate to="/login" replace />} />
+
+        <Route path="/login" element={<LoginPage />} />
+
+        <Route path="/events" element={<EventListPage />} />
+
+        <Route path="/events/:id" element={<EventDetailPage />} />
+
+        <Route
+          path="/registration/success"
+          element={<RegistrationSuccessPage />}
+        />
+
+        <Route
+          path="/registration/waitlisted"
+          element={<WaitingListPage />}
+        />
+
+        <Route path="*" element={<h1>Page not found</h1>} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
+
+export default App;

@@ -1,0 +1,129 @@
+
+.detail-page {
+  min-height: 100vh;
+  background-color: var(--color-background);
+}
+
+.detail-main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.detail-back {
+  display: inline-block;
+  color: var(--color-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+.detail-back:hover {
+  text-decoration: underline;
+}
+
+.detail-hero {
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  border-radius: var(--radius-card);
+  padding: 40px;
+  margin-bottom: 24px;
+}
+
+.detail-category {
+  display: inline-block;
+  background-color: var(--color-accent);
+  color: var(--color-primary);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.detail-hero h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  margin: 16px 0;
+}
+
+.detail-hero p {
+  color: #DCE9DD;
+  line-height: 1.7;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.detail-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background-color: var(--color-white);
+  border: 1px solid #E0E5DF;
+  border-radius: var(--radius-card);
+  padding: 28px;
+}
+
+.detail-panel h2 {
+  font-size: 22px;
+  margin-bottom: 4px;
+}
+
+.detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-info span {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.detail-info strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.detail-registered {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.detail-muted {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.detail-not-found {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .detail-main {
+    padding: 24px 16px;
+  }
+
+  .detail-hero {
+    padding: 24px;
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-panel {
+    padding: 20px;
+  }
+}
