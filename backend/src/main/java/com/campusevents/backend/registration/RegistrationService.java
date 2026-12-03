@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.stereotype.Service;
+
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventSnapshot;
 import com.campusevents.backend.event.EventStatus;
@@ -14,6 +16,7 @@ import com.campusevents.registration.RegistrationStatus;
 import com.campusevents.waitlist.WaitlistPolicy;
 import com.campusevents.waitlist.WaitlistService;
 
+@Service
 public class RegistrationService {
 
 	private final Clock clock;
