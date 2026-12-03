@@ -56,9 +56,83 @@ public class Event {
         this.status = EventStatus.DRAFT;
     }
 
+    public synchronized void update(
+            String title,
+            String description,
+            int capacity,
+            Instant registrationOpensAt,
+            Instant registrationClosesAt,
+            Instant startsAt,
+            Instant endsAt,
+            Instant cancellationDeadline) {
+
+        if (status != EventStatus.DRAFT) {
+            throw new IllegalStateException(
+                    "Only draft events can be edited."
+            );
+        }
+
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Event title is required."
+            );
+        }
+
+        validateCapacity(capacity);
+
+        validateDates(
+                registrationOpensAt,
+                registrationClosesAt,
+                startsAt,
+                endsAt,
+                cancellationDeadline
+        );
+
+        this.title = title.trim();
+        this.description = description;
+        this.capacity = capacity;
+        this.registrationOpensAt = registrationOpensAt;
+        this.registrationClosesAt = registrationClosesAt;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.cancellationDeadline = cancellationDeadline;
+    }
+
+    public synchronized void publish(Instant now) {
+
+        if (status != EventStatus.DRAFT) {
+            throw new IllegalStateException(
+                    "Only draft events can be published."
+            );
+        }
+
+        if (!now.isBefore(registrationClosesAt)) {
+            throw new IllegalStateException(
+                    "Cannot publish an event after registration closes."
+            );
+        }
+
+        this.status = EventStatus.PUBLISHED;
+    }
+
+    public synchronized boolean closeRegistrationIfDue(
+            Instant now) {
+
+        if (status == EventStatus.PUBLISHED
+                && !now.isBefore(registrationClosesAt)) {
+
+            this.status = EventStatus.REGISTRATION_CLOSED;
+            return true;
+        }
+
+        return false;
+    }
+
     private static void validateCapacity(int capacity) {
+
         if (capacity < MIN_CAPACITY
                 || capacity > MAX_CAPACITY) {
+
             throw new IllegalArgumentException(
                     "Capacity must be between 1 and 5000."
             );
@@ -77,6 +151,7 @@ public class Event {
                 || startsAt == null
                 || endsAt == null
                 || cancellationDeadline == null) {
+
             throw new IllegalArgumentException(
                     "Event dates must not be null."
             );
@@ -84,24 +159,28 @@ public class Event {
 
         if (!registrationOpensAt.isBefore(
                 registrationClosesAt)) {
+
             throw new IllegalArgumentException(
                     "Registration must open before it closes."
             );
         }
 
         if (registrationClosesAt.isAfter(startsAt)) {
+
             throw new IllegalArgumentException(
                     "Registration must close before or at event start."
             );
         }
 
         if (!startsAt.isBefore(endsAt)) {
+
             throw new IllegalArgumentException(
                     "Event must start before it ends."
             );
         }
 
         if (cancellationDeadline.isAfter(startsAt)) {
+
             throw new IllegalArgumentException(
                     "Cancellation deadline cannot be after event start."
             );
