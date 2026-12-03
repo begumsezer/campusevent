@@ -30,6 +30,47 @@ public class Event {
             Instant endsAt,
             Instant cancellationDeadline) {
 
+        if (capacity < 1 || capacity > 5000) {
+            throw new IllegalArgumentException(
+                    "Capacity must be between 1 and 5000."
+            );
+        }
+
+        if (registrationOpensAt == null
+                || registrationClosesAt == null
+                || startsAt == null
+                || endsAt == null
+                || cancellationDeadline == null) {
+            throw new IllegalArgumentException(
+                    "Event dates must not be null."
+            );
+        }
+
+        if (!registrationOpensAt.isBefore(
+                registrationClosesAt)) {
+            throw new IllegalArgumentException(
+                    "Registration must open before it closes."
+            );
+        }
+
+        if (registrationClosesAt.isAfter(startsAt)) {
+            throw new IllegalArgumentException(
+                    "Registration must close before or at event start."
+            );
+        }
+
+        if (!startsAt.isBefore(endsAt)) {
+            throw new IllegalArgumentException(
+                    "Event must start before it ends."
+            );
+        }
+
+        if (cancellationDeadline.isAfter(startsAt)) {
+            throw new IllegalArgumentException(
+                    "Cancellation deadline cannot be after event start."
+            );
+        }
+
         this.id = id;
         this.organizerId = organizerId;
         this.title = title;
