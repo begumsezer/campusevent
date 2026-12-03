@@ -13,7 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 
@@ -24,13 +24,16 @@ public class EventController {
 
     private final EventService eventService;
     private final UserRepository userRepository;
+    private final Clock clock;
 
     public EventController(
             EventService eventService,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            Clock clock) {
 
         this.eventService = eventService;
         this.userRepository = userRepository;
+        this.clock = clock;
     }
 
     @PostMapping
@@ -84,7 +87,7 @@ public class EventController {
         Event event = eventService.publishEvent(
                 eventId,
                 organizer.getId(),
-                Instant.now()
+                clock.instant()
         );
 
         return ResponseEntity.ok(event);
@@ -97,7 +100,7 @@ public class EventController {
         User organizer = getOrganizer(authentication);
 
         eventService.closeExpiredRegistrations(
-                Instant.now()
+                clock.instant()
         );
 
         return ResponseEntity.ok(
