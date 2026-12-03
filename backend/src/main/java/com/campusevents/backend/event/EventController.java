@@ -60,7 +60,7 @@ public class EventController {
                 .body(event);
     }
 
-    @PutMapping("/{eventId}")
+    @PutMapping("/{eventId:[0-9]+}")
     public ResponseEntity<Event> updateEvent(
             @PathVariable Long eventId,
             @RequestBody EventRequest request,
@@ -77,7 +77,7 @@ public class EventController {
         return ResponseEntity.ok(event);
     }
 
-    @PostMapping("/{eventId}/publish")
+    @PostMapping("/{eventId:[0-9]+}/publish")
     public ResponseEntity<Event> publishEvent(
             @PathVariable Long eventId,
             Authentication authentication) {
