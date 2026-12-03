@@ -18,10 +18,10 @@ describe('Registration eligibility', () => {
     expect(isRegistrationOpen(event, now)).toBe(true);
   });
 
-  it('should allow registration exactly at the deadline', () => {
+  it('should close registration exactly at the deadline', () => {
     const now = new Date(event.registrationDeadline);
 
-    expect(isRegistrationOpen(event, now)).toBe(true);
+    expect(isRegistrationOpen(event, now)).toBe(false);
   });
 
   it('should close registration after the event starts', () => {

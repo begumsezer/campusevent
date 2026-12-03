@@ -28,9 +28,7 @@ export default function EventCard({ event }: EventCardProps) {
 
   return (
     <article className="event-card">
-      <span className="event-category">
-        {event.category}
-      </span>
+      {event.category && <span className="event-category">{event.category}</span>}
 
       <h3>{event.title}</h3>
 
@@ -40,7 +38,7 @@ export default function EventCard({ event }: EventCardProps) {
 
       <div className="event-info">
         <p>{formattedDate}</p>
-        <p>{event.location}</p>
+        {event.location && <p>{event.location}</p>}
       </div>
 
       <div className="event-capacity">

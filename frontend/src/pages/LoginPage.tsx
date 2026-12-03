@@ -1,6 +1,7 @@
 
 import { useNavigate } from 'react-router-dom';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { signIn } from '../api/studentApi';
 import Button from '../components/Button';
 import Input from '../components/Input';
 import './LoginPage.css';
@@ -8,9 +9,23 @@ import './LoginPage.css';
 export default function LoginPage() {
   const navigate = useNavigate();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    navigate('/events');
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
+    setError('');
+    setPending(true);
+    try {
+      await signIn(String(form.get('email')), String(form.get('password')));
+      navigate('/events');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Sign-in failed.');
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -63,8 +78,9 @@ export default function LoginPage() {
               required
             />
 
-            <Button type="submit" fullWidth>
-              Sign in
+            {error && <p role="alert">{error}</p>}
+            <Button type="submit" fullWidth disabled={pending}>
+              {pending ? 'Signing in…' : 'Sign in'}
             </Button>
           </form>
 

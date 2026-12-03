@@ -1,7 +1,7 @@
 import type { Event } from '../types/Event';
 
 export function getRemainingSeats(event: Event): number {
-  return Math.max(0, event.capacity - event.registeredCount);
+  return event.remainingSeats ?? Math.max(0, event.capacity - event.registeredCount);
 }
 
 export function isEventFull(event: Event): boolean {

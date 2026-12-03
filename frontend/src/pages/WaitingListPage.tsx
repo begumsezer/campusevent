@@ -1,3 +1,4 @@
+import { signOut } from '../api/studentApi';
 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import type { Event } from '../types/Event';
@@ -9,7 +10,6 @@ export default function WaitingListPage() {
   const navigate = useNavigate();
 
   const event = location.state?.event as Event | undefined;
-  const waitingPosition = 3;
 
   return (
     <div className="confirmation-page">
@@ -21,7 +21,7 @@ export default function WaitingListPage() {
 
           <nav className="events-nav">
             <Link to="/events">Events</Link>
-            <Link to="/login">Sign out</Link>
+            <Link to="/login" onClick={signOut}>Sign out</Link>
           </nav>
         </div>
       </header>
@@ -55,13 +55,9 @@ export default function WaitingListPage() {
                   )}
                 </p>
 
-                <p>{event.location}</p>
+                {event.location && <p>{event.location}</p>}
               </div>
 
-              <div className="waiting-position">
-                <p>Your waiting list position</p>
-                <strong>#{waitingPosition}</strong>
-              </div>
             </>
           ) : (
             <>
