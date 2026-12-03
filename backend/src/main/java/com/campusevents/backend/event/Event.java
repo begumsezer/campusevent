@@ -6,6 +6,9 @@ import java.time.Instant;
 
 public class Event {
 
+    private static final int MIN_CAPACITY = 1;
+    private static final int MAX_CAPACITY = 5000;
+
     private Long id;
     private Long organizerId;
     private String title;
@@ -30,11 +33,44 @@ public class Event {
             Instant endsAt,
             Instant cancellationDeadline) {
 
-        if (capacity < 1 || capacity > 5000) {
+        validateCapacity(capacity);
+
+        validateDates(
+                registrationOpensAt,
+                registrationClosesAt,
+                startsAt,
+                endsAt,
+                cancellationDeadline
+        );
+
+        this.id = id;
+        this.organizerId = organizerId;
+        this.title = title;
+        this.description = description;
+        this.capacity = capacity;
+        this.registrationOpensAt = registrationOpensAt;
+        this.registrationClosesAt = registrationClosesAt;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.cancellationDeadline = cancellationDeadline;
+        this.status = EventStatus.DRAFT;
+    }
+
+    private static void validateCapacity(int capacity) {
+        if (capacity < MIN_CAPACITY
+                || capacity > MAX_CAPACITY) {
             throw new IllegalArgumentException(
                     "Capacity must be between 1 and 5000."
             );
         }
+    }
+
+    private static void validateDates(
+            Instant registrationOpensAt,
+            Instant registrationClosesAt,
+            Instant startsAt,
+            Instant endsAt,
+            Instant cancellationDeadline) {
 
         if (registrationOpensAt == null
                 || registrationClosesAt == null
@@ -70,18 +106,6 @@ public class Event {
                     "Cancellation deadline cannot be after event start."
             );
         }
-
-        this.id = id;
-        this.organizerId = organizerId;
-        this.title = title;
-        this.description = description;
-        this.capacity = capacity;
-        this.registrationOpensAt = registrationOpensAt;
-        this.registrationClosesAt = registrationClosesAt;
-        this.startsAt = startsAt;
-        this.endsAt = endsAt;
-        this.cancellationDeadline = cancellationDeadline;
-        this.status = EventStatus.DRAFT;
     }
 
     public Long getId() {
