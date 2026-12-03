@@ -1,5 +1,6 @@
 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { signOut } from '../api/studentApi';
 import type { Event } from '../types/Event';
 import Button from '../components/Button';
 import './ConfirmationPage.css';
@@ -20,7 +21,7 @@ export default function RegistrationSuccessPage() {
 
           <nav className="events-nav">
             <Link to="/events">Events</Link>
-            <Link to="/login">Sign out</Link>
+            <Link to="/login" onClick={signOut}>Sign out</Link>
           </nav>
         </div>
       </header>
@@ -54,7 +55,7 @@ export default function RegistrationSuccessPage() {
                   )}
                 </p>
 
-                <p>{event.location}</p>
+                {event.location && <p>{event.location}</p>}
               </div>
             </>
           ) : (

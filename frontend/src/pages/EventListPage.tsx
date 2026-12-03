@@ -1,9 +1,10 @@
+import { signOut } from '../api/studentApi';
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import EventCard from '../components/EventCard';
 import Input from '../components/Input';
-import { mockEvents } from '../data/mockEvents';
+import { useStudentEvents } from '../api/useStudentEvents';
 import { getUpcomingEvents } from '../utils/eventUtils';
 import './EventListPage.css';
 
@@ -11,14 +12,12 @@ export default function EventListPage() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
 
-  const upcomingEvents = getUpcomingEvents(
-    mockEvents,
-    new Date()
-  );
+  const { events, error, loading } = useStudentEvents();
+  const upcomingEvents = getUpcomingEvents(events, new Date());
 
   const categories = [
     'All',
-    ...new Set(upcomingEvents.map(event => event.category))
+    ...new Set(upcomingEvents.flatMap(event => event.category ? [event.category] : []))
   ];
 
   const filteredEvents = upcomingEvents
@@ -44,7 +43,7 @@ export default function EventListPage() {
               Events
             </Link>
 
-            <Link to="/login">
+            <Link to="/login" onClick={signOut}>
               Sign out
             </Link>
           </nav>
@@ -75,7 +74,7 @@ export default function EventListPage() {
             />
           </div>
 
-          <div className="category-filter">
+          {categories.length > 1 && <div className="category-filter">
             <label htmlFor="category">Category</label>
 
             <select
@@ -89,14 +88,16 @@ export default function EventListPage() {
                 </option>
               ))}
             </select>
-          </div>
+          </div>}
         </section>
 
-        <p className="events-count">
+        {!loading && !error && <p className="events-count">
           {filteredEvents.length} events found
-        </p>
+        </p>}
 
-        {filteredEvents.length > 0 ? (
+        {loading && <p role="status">Loading events…</p>}
+        {error && <p role="alert">{error}</p>}
+        {!loading && !error && (filteredEvents.length > 0 ? (
           <section className="events-grid">
             {filteredEvents.map(event => (
               <EventCard key={event.id} event={event} />
@@ -107,7 +108,7 @@ export default function EventListPage() {
             <h2>No events found</h2>
             <p>Try a different search or category.</p>
           </div>
-        )}
+        ))}
       </main>
     </div>
   );

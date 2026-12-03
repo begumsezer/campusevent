@@ -1,6 +1,9 @@
+import { signOut } from '../api/studentApi';
 
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { mockEvents } from '../data/mockEvents';
+import { useState } from 'react';
+import { registerForEvent } from '../api/studentApi';
+import { useStudentEvents } from '../api/useStudentEvents';
 import { isRegistrationOpen } from '../utils/registration';
 import { getRemainingSeats, isEventFull } from '../utils/eventUtils';
 import Button from '../components/Button';
@@ -10,11 +13,24 @@ export default function EventDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const event = mockEvents.find(
+  const { events, error, loading } = useStudentEvents();
+  const [registrationError, setRegistrationError] = useState('');
+  const [pending, setPending] = useState(false);
+  const event = events.find(
     item =>
       item.id === Number(id) &&
       item.status === 'PUBLISHED'
   );
+
+  if (loading || error) {
+    return (
+      <main className="detail-not-found">
+        {loading ? <p role="status">Loading event…</p> : <p role="alert">{error}</p>}
+        <Link to="/events">Back to Events</Link>
+        {error && <Link to="/login">Sign in</Link>}
+      </main>
+    );
+  }
 
   if (!event) {
     return (
@@ -67,7 +83,7 @@ export default function EventDetailPage() {
 
           <nav className="events-nav">
             <Link to="/events">Events</Link>
-            <Link to="/login">Sign out</Link>
+            <Link to="/login" onClick={signOut}>Sign out</Link>
           </nav>
         </div>
       </header>
@@ -78,9 +94,7 @@ export default function EventDetailPage() {
         </Link>
 
         <section className="detail-hero">
-          <span className="detail-category">
-            {event.category}
-          </span>
+          {event.category && <span className="detail-category">{event.category}</span>}
 
           <h1>{event.title}</h1>
           <p>{event.description}</p>
@@ -104,10 +118,10 @@ export default function EventDetailPage() {
               </strong>
             </div>
 
-            <div className="detail-info">
+            {event.location && <div className="detail-info">
               <span>Location</span>
               <strong>{event.location}</strong>
-            </div>
+            </div>}
 
             <div className="detail-info">
               <span>Registration deadline</span>
@@ -145,27 +159,31 @@ export default function EventDetailPage() {
 
             <Button
               fullWidth
-              disabled={!registrationOpen}
+              disabled={!registrationOpen || pending}
               variant={isFull ? 'secondary' : 'primary'}
-              onClick={() => {
-                if (!isRegistrationOpen(event, new Date())) {
-                  return;
-                }
-
-                navigate(
-                  isFull
+              onClick={async () => {
+                if (pending || !isRegistrationOpen(event, new Date())) return;
+                setPending(true);
+                setRegistrationError('');
+                try {
+                  const result = await registerForEvent(event.id);
+                  navigate(result.status === 'WAITLISTED'
                     ? '/registration/waitlisted'
-                    : '/registration/success',
-                  { state: { event } }
-                );
+                    : '/registration/success', { state: { event } });
+                } catch (error) {
+                  setRegistrationError(error instanceof Error ? error.message : 'Registration failed.');
+                } finally {
+                  setPending(false);
+                }
               }}
             >
-              {!registrationOpen
+              {pending ? 'Submitting…' : !registrationOpen
                 ? 'Registration Closed'
                 : isFull
                   ? 'Join Waiting List'
                   : 'Register Now'}
             </Button>
+            {registrationError && <p role="alert">{registrationError}</p>}
 
             <p className="detail-muted">
               {!registrationOpen

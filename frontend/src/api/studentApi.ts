@@ -1,0 +1,71 @@
+import type { Event } from '../types/Event';
+
+const tokenKey = 'campusevent.studentToken';
+
+export function signOut() {
+  sessionStorage.removeItem(tokenKey);
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const token = sessionStorage.getItem(tokenKey);
+  const headers = new Headers(options.headers);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const response = await fetch(path, { ...options, headers });
+  if (!response.ok) {
+    const messages: Record<number, string> = {
+      401: 'Please sign in with your student account.',
+      403: 'This action requires a student account.',
+      404: 'The requested event or service is unavailable.',
+      409: 'This registration conflicts with an existing registration.',
+      422: 'This event could not accept the registration.',
+    };
+    const error = await response.json().catch(() => null) as { code?: string } | null;
+    const registrationErrors: Record<string, string> = {
+      DUPLICATE_REGISTRATION: 'You already have a registration for this event.',
+      REGISTRATION_CLOSED: 'Registration is closed.',
+      WAITLIST_FULL: 'The waiting list is full.',
+    };
+    if (response.status === 401) signOut();
+    throw new Error((error?.code && registrationErrors[error.code]) ||
+      messages[response.status] || 'The request failed. Please try again.');
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function signIn(email: string, password: string) {
+  signOut();
+  const { token } = await request<{ token: string }>('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  sessionStorage.setItem(tokenKey, token);
+}
+
+type StudentEventResponse = Pick<Event,
+  'id' | 'title' | 'description' | 'capacity' | 'registeredCount' | 'remainingSeats' | 'status'
+> & {
+  startsAt: string;
+  endsAt: string;
+  registrationOpensAt: string;
+  registrationClosesAt: string;
+};
+
+export async function listStudentEvents(signal: AbortSignal): Promise<Event[]> {
+  const events = await request<StudentEventResponse[]>('/api/student/events', { signal });
+  return events.map(event => ({
+    ...event,
+    description: event.description ?? '',
+    startDate: event.startsAt,
+    endDate: event.endsAt,
+    registrationDeadline: event.registrationClosesAt,
+  }));
+}
+
+export function registerForEvent(eventId: number) {
+  return request<{ status: 'CONFIRMED' | 'WAITLISTED' }>(
+    `/api/student/events/${eventId}/registrations`,
+    { method: 'POST' },
+  );
+}

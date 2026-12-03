@@ -16,10 +16,13 @@ export function isRegistrationOpen(
   ).getTime();
 
   const isPublished = event.status === 'PUBLISHED';
-  const isBeforeDeadline = currentTime <= deadlineTime;
+  const isBeforeDeadline = currentTime < deadlineTime;
+  const isAfterOpening = !event.registrationOpensAt ||
+    currentTime >= new Date(event.registrationOpensAt).getTime();
   const isBeforeStart = currentTime < startTime;
 
   return isPublished &&
+    isAfterOpening &&
     isBeforeDeadline &&
     isBeforeStart;
 }
