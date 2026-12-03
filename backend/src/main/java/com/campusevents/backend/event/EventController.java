@@ -13,6 +13,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -36,20 +38,7 @@ public class EventController {
             @RequestBody EventRequest request,
             Authentication authentication) {
 
-        User organizer = userRepository
-                .findByEmail(authentication.getName())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN,
-                        "Organizer account not found."
-                ));
-
-        if (!organizer.isActive()
-                || organizer.getRole() != Role.ORGANIZER) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Access denied."
-            );
-        }
+        User organizer = getOrganizer(authentication);
 
         Event event = eventService.createEvent(
                 organizer.getId(),
@@ -68,12 +57,102 @@ public class EventController {
                 .body(event);
     }
 
+    @PutMapping("/{eventId}")
+    public ResponseEntity<Event> updateEvent(
+            @PathVariable Long eventId,
+            @RequestBody EventRequest request,
+            Authentication authentication) {
+
+        User organizer = getOrganizer(authentication);
+
+        Event event = eventService.updateEvent(
+                eventId,
+                organizer.getId(),
+                request
+        );
+
+        return ResponseEntity.ok(event);
+    }
+
+    @PostMapping("/{eventId}/publish")
+    public ResponseEntity<Event> publishEvent(
+            @PathVariable Long eventId,
+            Authentication authentication) {
+
+        User organizer = getOrganizer(authentication);
+
+        Event event = eventService.publishEvent(
+                eventId,
+                organizer.getId(),
+                Instant.now()
+        );
+
+        return ResponseEntity.ok(event);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Event>> getOrganizerEvents(
+            Authentication authentication) {
+
+        User organizer = getOrganizer(authentication);
+
+        eventService.closeExpiredRegistrations(
+                Instant.now()
+        );
+
+        return ResponseEntity.ok(
+                eventService.getOrganizerEvents(
+                        organizer.getId()
+                )
+        );
+    }
+
+    private User getOrganizer(
+            Authentication authentication) {
+
+        if (authentication == null
+                || !authentication.isAuthenticated()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authentication is required."
+            );
+        }
+
+        User organizer = userRepository
+                .findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Organizer account not found."
+                ));
+
+        if (!organizer.isActive()
+                || organizer.getRole() != Role.ORGANIZER) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Access denied."
+            );
+        }
+
+        return organizer;
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleValidation(
             IllegalArgumentException exception) {
 
         return ResponseEntity
                 .badRequest()
+                .body(Map.of("error", exception.getMessage()));
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidState(
+            IllegalStateException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
                 .body(Map.of("error", exception.getMessage()));
     }
 }
