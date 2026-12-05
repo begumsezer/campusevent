@@ -34,3 +34,21 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: campusevents
+          POSTGRES_USER: campus
+          POSTGRES_PASSWORD: campus_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U campus"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/campusevents
+      DB_USER: campus
+      DB_PASSWORD: campus_test
