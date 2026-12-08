@@ -177,6 +177,62 @@ public class Event {
         return false;
     }
 
+    public synchronized boolean cancel() {
+
+        if (status == EventStatus.CANCELLED) {
+            return false;
+        }
+
+        if (status == EventStatus.COMPLETED) {
+
+            throw new IllegalStateException(
+                    "Completed events cannot be cancelled."
+            );
+        }
+
+        this.status = EventStatus.CANCELLED;
+
+        return true;
+    }
+
+    public synchronized boolean changeCapacity(
+            int newCapacity,
+            long occupiedCount) {
+
+        validateCapacity(newCapacity);
+
+        if (occupiedCount < 0) {
+
+            throw new IllegalArgumentException(
+                    "Occupied seat count cannot be negative."
+            );
+        }
+
+        if (status == EventStatus.CANCELLED
+                || status == EventStatus.COMPLETED) {
+
+            throw new IllegalStateException(
+                    "Capacity cannot be changed for cancelled or completed events."
+            );
+        }
+
+        if (newCapacity < occupiedCount) {
+
+            throw new CapacityBelowConfirmedException(
+                    newCapacity,
+                    occupiedCount
+            );
+        }
+
+        if (this.capacity == newCapacity) {
+            return false;
+        }
+
+        this.capacity = newCapacity;
+
+        return true;
+    }
+
     private static void validateCapacity(int capacity) {
 
         if (capacity < MIN_CAPACITY
