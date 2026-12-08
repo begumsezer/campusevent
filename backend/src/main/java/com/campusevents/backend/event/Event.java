@@ -3,6 +3,7 @@
 package com.campusevents.backend.event;
 
 import java.time.Instant;
+import java.util.Objects;
 
 public class Event {
 
@@ -54,6 +55,40 @@ public class Event {
         this.endsAt = endsAt;
         this.cancellationDeadline = cancellationDeadline;
         this.status = EventStatus.DRAFT;
+    }
+
+    static Event restore(
+            Long id,
+            Long organizerId,
+            String title,
+            String description,
+            int capacity,
+            Instant registrationOpensAt,
+            Instant registrationClosesAt,
+            Instant startsAt,
+            Instant endsAt,
+            Instant cancellationDeadline,
+            EventStatus status) {
+
+        Event event = new Event(
+                id,
+                organizerId,
+                title,
+                description,
+                capacity,
+                registrationOpensAt,
+                registrationClosesAt,
+                startsAt,
+                endsAt,
+                cancellationDeadline
+        );
+
+        event.status = Objects.requireNonNull(
+                status,
+                "Event status is required."
+        );
+
+        return event;
     }
 
     public synchronized void update(
