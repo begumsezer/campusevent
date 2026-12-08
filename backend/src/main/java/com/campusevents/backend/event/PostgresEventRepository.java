@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -185,6 +187,22 @@ public class PostgresEventRepository
 
         return jdbcTemplate.query(
                 SELECT_EVENTS + " WHERE id = ?",
+                EVENT_ROW_MAPPER,
+                id
+        ).stream().findFirst();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Event> findByIdForUpdate(Long id) {
+
+        if (id == null) {
+            return Optional.empty();
+        }
+
+        return jdbcTemplate.query(
+                SELECT_EVENTS
+                        + " WHERE id = ? FOR UPDATE",
                 EVENT_ROW_MAPPER,
                 id
         ).stream().findFirst();
