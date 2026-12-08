@@ -1,5 +1,6 @@
 package com.campusevents.backend.registration;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -133,6 +134,35 @@ class RegistrationControllerTest {
 	@Test
 	void requiresAuthenticationToListRegistrations() throws Exception {
 		mockMvc.perform(get("/api/student/registrations")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void withdrawsOnlyAnOwnedWaitlistRegistrationAndKeepsHistory() throws Exception {
+		long studentId = userRepository.findByEmail(STUDENT_EMAIL).orElseThrow().getId();
+		Event event = publishedEvent(2);
+		var own = registrations.save(Registration.newRegistration(
+				event.getId(), studentId, RegistrationStatus.WAITLISTED, Instant.now()));
+		var other = registrations.save(Registration.newRegistration(
+				event.getId(), studentId + 1, RegistrationStatus.WAITLISTED, Instant.now()));
+		var confirmed = registrations.save(Registration.newRegistration(
+				event.getId(), studentId, RegistrationStatus.CONFIRMED, Instant.now()));
+
+		mockMvc.perform(delete("/api/student/registrations/{id}/waitlist", other.id())
+						.header("Authorization", "Bearer " + studentToken))
+				.andExpect(status().isNotFound());
+		mockMvc.perform(delete("/api/student/registrations/{id}/waitlist", confirmed.id())
+						.header("Authorization", "Bearer " + studentToken))
+				.andExpect(status().isUnprocessableContent());
+		for (int attempt = 0; attempt < 2; attempt++) {
+			mockMvc.perform(delete("/api/student/registrations/{id}/waitlist", own.id())
+							.header("Authorization", "Bearer " + studentToken))
+					.andExpect(status().isNoContent());
+		}
+		mockMvc.perform(get("/api/student/registrations")
+						.header("Authorization", "Bearer " + studentToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.id == " + own.id() + ")].status").value("CANCELLED"))
+				.andExpect(jsonPath("$[?(@.id == " + own.id() + ")].canWithdraw").value(false));
 	}
 
 	private Event publishedEvent(int capacity) {

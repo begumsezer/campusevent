@@ -79,3 +79,28 @@ test('displays the authenticated student registrations and queue position', asyn
     headers: new Headers({ Authorization: 'Bearer student-token' }),
   }));
 });
+
+test('leaves an eligible waiting list and reloads the registration history', async () => {
+  sessionStorage.setItem('campusevent.studentToken', 'student-token');
+  let withdrawn = false;
+  const fetchApi = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === '/api/student/registrations/2/waitlist' && options?.method === 'DELETE') {
+      withdrawn = true;
+      return new Response(null, { status: 204 });
+    }
+    return Response.json([{
+      id: 2, eventId: 5, eventTitle: 'Concert',
+      status: withdrawn ? 'CANCELLED' : 'WAITLISTED',
+      waitlistPosition: withdrawn ? null : 2,
+      canWithdraw: !withdrawn,
+    }]);
+  });
+  vi.stubGlobal('fetch', fetchApi);
+  window.history.replaceState({}, '', '/registrations');
+  render(<App />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Leave waiting list' }));
+  expect(await screen.findByText('CANCELLED')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Leave waiting list' })).toBeNull();
+  expect(fetchApi).toHaveBeenCalledTimes(3);
+});

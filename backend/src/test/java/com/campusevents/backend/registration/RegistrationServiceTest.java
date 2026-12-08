@@ -149,7 +149,7 @@ class RegistrationServiceTest {
 				2,
 				EventStatus.DRAFT,
 				Instant.parse("2026-12-01T09:00:00Z"),
-				Instant.parse("2026-12-01T18:00:00Z"));
+				Instant.parse("2026-12-01T18:00:00Z"), Instant.parse("2026-12-01T18:00:00Z"));
 		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
 		RegistrationService service = serviceFor(event, registrations);
 
@@ -232,7 +232,7 @@ class RegistrationServiceTest {
 	}
 
 	private static EventSnapshot publishedEvent(Instant opensAt, Instant closesAt, int capacity) {
-		return new EventSnapshot(EVENT_ID, capacity, EventStatus.PUBLISHED, opensAt, closesAt);
+		return new EventSnapshot(EVENT_ID, capacity, EventStatus.PUBLISHED, opensAt, closesAt, closesAt);
 	}
 
 	private static RegistrationService serviceFor(EventSnapshot event, RegistrationRepository registrations) {

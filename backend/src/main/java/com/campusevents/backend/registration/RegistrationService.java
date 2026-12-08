@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventSnapshot;
@@ -38,6 +40,28 @@ public class RegistrationService {
 		synchronized (registrationLocks.computeIfAbsent(eventId, ignored -> new Object())) {
 			return registerWhileHoldingEventLock(eventId, studentId);
 		}
+	}
+
+	public void withdraw(long registrationId, long studentId) {
+		Registration registration = findOwnedRegistration(registrationId, studentId);
+		synchronized (registrationLocks.computeIfAbsent(registration.eventId(), ignored -> new Object())) {
+			Registration current = findOwnedRegistration(registrationId, studentId);
+			if (current.status() == RegistrationStatus.CANCELLED) {
+				return;
+			}
+			EventSnapshot event = events.findById(current.eventId());
+			if (!WaitlistWithdrawal.isAllowed(current.status(), event.status(), event.cancellationDeadline(), clock.instant())) {
+				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+						"You can no longer leave the waiting list for this event.");
+			}
+			registrations.save(current.withStatus(RegistrationStatus.CANCELLED));
+		}
+	}
+
+	private Registration findOwnedRegistration(long registrationId, long studentId) {
+		return registrations.findById(registrationId)
+				.filter(registration -> registration.studentId() == studentId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Registration not found."));
 	}
 
 	private RegistrationResult registerWhileHoldingEventLock(Long eventId, Long studentId) {

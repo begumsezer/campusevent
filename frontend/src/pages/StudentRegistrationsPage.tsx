@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listStudentRegistrations, signOut, type StudentRegistration } from '../api/studentApi';
+import { listStudentRegistrations, signOut, withdrawFromWaitlist, type StudentRegistration } from '../api/studentApi';
 import './EventListPage.css';
 import '../components/EventCard.css';
 
@@ -9,6 +9,23 @@ export default function StudentRegistrationsPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+
+  const [withdrawing, setWithdrawing] = useState<number | null>(null);
+  const [withdrawError, setWithdrawError] = useState('');
+
+  async function withdraw(registrationId: number) {
+    setWithdrawing(registrationId);
+    setWithdrawError('');
+    try {
+      await withdrawFromWaitlist(registrationId);
+      setLoading(true);
+      setAttempt(count => count + 1);
+    } catch (error) {
+      setWithdrawError(error instanceof Error ? error.message : 'Could not leave the waiting list.');
+    } finally {
+      setWithdrawing(null);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,6 +55,7 @@ export default function StudentRegistrationsPage() {
       </header>
       <main className="events-main">
         <h1>My Registrations</h1>
+        {withdrawError && <p role="alert">{withdrawError}</p>}
         {loading && <p role="status">Loading registrations…</p>}
         {error && (
           <div>
@@ -63,6 +81,11 @@ export default function StudentRegistrationsPage() {
                 <p>Status: <strong>{registration.status.replaceAll('_', ' ')}</strong></p>
                 {registration.status === 'WAITLISTED' && registration.waitlistPosition !== null && (
                   <p>Waiting-list position: <strong>#{registration.waitlistPosition}</strong></p>
+                )}
+                {registration.canWithdraw && (
+                  <button type="button" disabled={withdrawing !== null} onClick={() => void withdraw(registration.id)}>
+                    {withdrawing === registration.id ? 'Leaving…' : 'Leave waiting list'}
+                  </button>
                 )}
               </article>
             ))}

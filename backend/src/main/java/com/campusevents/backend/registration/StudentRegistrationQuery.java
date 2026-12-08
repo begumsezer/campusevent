@@ -1,5 +1,6 @@
 package com.campusevents.backend.registration;
 
+import java.time.Clock;
 import java.util.Comparator;
 import java.util.List;
 
@@ -17,7 +18,10 @@ public class StudentRegistrationQuery {
     private final RegistrationRepository registrations;
     private final EventRepository events;
 
-    public StudentRegistrationQuery(RegistrationRepository registrations, EventRepository events) {
+    private final Clock clock;
+
+    public StudentRegistrationQuery(RegistrationRepository registrations, EventRepository events, Clock clock) {
+        this.clock = clock;
         this.registrations = registrations;
         this.events = events;
     }
@@ -42,6 +46,8 @@ public class StudentRegistrationQuery {
         }
         return new StudentRegistrationView(registration.id(), registration.eventId(),
                 event == null ? null : event.getTitle(), event == null ? null : event.getStartsAt(),
-                registration.status(), position);
+                registration.status(), position,
+                event != null && WaitlistWithdrawal.isAllowed(registration.status(), event.getStatus(),
+                        event.getCancellationDeadline(), clock.instant()));
     }
 }
