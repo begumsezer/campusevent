@@ -32,7 +32,13 @@ public class Event {
             Instant startsAt,
             Instant endsAt,
             Instant cancellationDeadline) {
+        this(id, organizerId, title, description, capacity, registrationOpensAt, registrationClosesAt,
+                startsAt, endsAt, cancellationDeadline, EventStatus.DRAFT);
+    }
 
+    Event(Long id, Long organizerId, String title, String description, int capacity,
+            Instant registrationOpensAt, Instant registrationClosesAt, Instant startsAt, Instant endsAt,
+            Instant cancellationDeadline, EventStatus status) {
         validateCapacity(capacity);
 
         validateDates(
@@ -53,7 +59,7 @@ public class Event {
         this.startsAt = startsAt;
         this.endsAt = endsAt;
         this.cancellationDeadline = cancellationDeadline;
-        this.status = EventStatus.DRAFT;
+        this.status = status;
     }
 
     public synchronized void update(

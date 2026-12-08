@@ -53,6 +53,7 @@ export default function StudentRegistrationsPage() {
           <Link to="/events" className="events-logo">campus events.</Link>
           <nav className="events-nav">
             <Link to="/events">Events</Link>
+            <Link to="/notifications">Notifications</Link>
             <Link to="/login" onClick={signOut}>Sign out</Link>
           </nav>
         </div>

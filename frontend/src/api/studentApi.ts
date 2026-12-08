@@ -18,6 +18,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       403: 'This action requires a student account.',
       404: 'The requested event or service is unavailable.',
       409: 'This registration conflicts with an existing registration.',
+      503: 'Notifications are temporarily unavailable.',
       422: 'This action is no longer available. Refresh the page to see your current options.',
     };
     const error = await response.json().catch(() => null) as { code?: string } | null;
@@ -91,4 +92,16 @@ export function withdrawFromWaitlist(registrationId: number) {
 
 export function listStudentRegistrations(signal: AbortSignal) {
   return request<StudentRegistration[]>('/api/student/registrations', { signal });
+}
+
+export interface StudentNotification {
+  id: number;
+  type: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export function listStudentNotifications(signal: AbortSignal) {
+  return request<StudentNotification[]>('/api/student/notifications', { signal });
 }

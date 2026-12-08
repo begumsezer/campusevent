@@ -108,3 +108,19 @@ test.each([
   expect(screen.queryByRole('button', { name: button })).toBeNull();
   expect(fetchApi).toHaveBeenCalledTimes(3);
 });
+
+test('shows the signed-in student notifications from the protected API', async () => {
+  sessionStorage.setItem('campusevent.studentToken', 'student-token');
+  const fetchApi = vi.fn(async () => Response.json([{
+    id: 6, type: 'WAITLIST_PROMOTION', message: 'Your registration is confirmed.',
+    createdAt: '2026-12-08T10:00:00Z', read: false,
+  }]));
+  vi.stubGlobal('fetch', fetchApi);
+  window.history.replaceState({}, '', '/notifications');
+  render(<App />);
+
+  expect(await screen.findByText('Your registration is confirmed.')).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledWith('/api/student/notifications', expect.objectContaining({
+    headers: new Headers({ Authorization: 'Bearer student-token' }),
+  }));
+});

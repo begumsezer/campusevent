@@ -12,6 +12,7 @@ import EventDetailPage from './pages/EventDetailPage';
 import RegistrationSuccessPage from './pages/RegistrationSuccessPage';
 import WaitingListPage from './pages/WaitingListPage';
 import StudentRegistrationsPage from './pages/StudentRegistrationsPage';
+import StudentNotificationsPage from './pages/StudentNotificationsPage';
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
 
         <Route path="/events/:id" element={<EventDetailPage />} />
         <Route path="/registrations" element={<StudentRegistrationsPage />} />
+        <Route path="/notifications" element={<StudentNotificationsPage />} />
 
         <Route
           path="/registration/success"

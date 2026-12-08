@@ -5,6 +5,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
+import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventSnapshot;
 import com.campusevents.backend.event.EventStatus;
+import com.campusevents.backend.notification.NotificationStore;
 import com.campusevents.registration.DuplicateRegistrationException;
 import com.campusevents.registration.Registration;
 import com.campusevents.registration.RegistrationRepository;
@@ -31,6 +35,15 @@ public class RegistrationService {
 	private final WaitlistService waitlist;
 	private final ConcurrentHashMap<Long, Object> registrationLocks = new ConcurrentHashMap<>();
 
+	private RegistrationTransactions transactions;
+	private NotificationStore notifications;
+
+	@Autowired(required = false)
+	void enablePersistence(RegistrationTransactions transactions, NotificationStore notifications) {
+		this.transactions = transactions;
+		this.notifications = notifications;
+	}
+
 	public RegistrationService(Clock clock, EventLookup events, RegistrationRepository registrations,
 			WaitlistService waitlist) {
 		this.clock = clock;
@@ -40,18 +53,15 @@ public class RegistrationService {
 	}
 
 	public RegistrationResult register(Long eventId, Long studentId) {
-		// One registration at a time per event. Persistence will lock the event row with SELECT FOR UPDATE.
-		synchronized (registrationLocks.computeIfAbsent(eventId, ignored -> new Object())) {
-			return registerWhileHoldingEventLock(eventId, studentId);
-		}
+		return forEvent(eventId, () -> registerWhileHoldingEventLock(eventId, studentId));
 	}
 
 	public void cancel(long registrationId, long studentId, RegistrationStatus expectedStatus) {
 		Registration registration = findOwnedRegistration(registrationId, studentId);
-		synchronized (registrationLocks.computeIfAbsent(registration.eventId(), ignored -> new Object())) {
+		forEvent(registration.eventId(), () -> {
 			Registration current = findOwnedRegistration(registrationId, studentId);
 			if (current.status() == RegistrationStatus.CANCELLED) {
-				return;
+				return null;
 			}
 			EventSnapshot event = events.findById(current.eventId());
 			Instant now = clock.instant();
@@ -67,10 +77,24 @@ public class RegistrationService {
 				if (!queue.isEmpty()) {
 					Registration promoted = queue.getFirst().withStatus(RegistrationStatus.CONFIRMED);
 					registrations.updateStatuses(List.of(cancelled, promoted));
-					return;
+					if (notifications != null) {
+						notifications.record(promoted.studentId(), "WAITLIST_PROMOTION",
+								"Your waiting-list registration for event #" + current.eventId() + " is now confirmed.");
+					}
+					return null;
 				}
 			}
 			registrations.save(cancelled);
+			return null;
+		});
+	}
+
+	private <T> T forEvent(long eventId, Supplier<T> change) {
+		if (transactions != null) {
+			return transactions.forEvent(eventId, change);
+		}
+		synchronized (registrationLocks.computeIfAbsent(eventId, ignored -> new Object())) {
+			return change.get();
 		}
 	}
 
