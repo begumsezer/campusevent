@@ -3,6 +3,7 @@
 package com.campusevents.backend.event;
 
 import java.time.Instant;
+import java.util.Objects;
 
 public class Event {
 
@@ -19,7 +20,7 @@ public class Event {
     private Instant startsAt;
     private Instant endsAt;
     private Instant cancellationDeadline;
-    private EventStatus status;
+    private volatile EventStatus status;
 
     public Event(
             Long id,
@@ -54,6 +55,40 @@ public class Event {
         this.endsAt = endsAt;
         this.cancellationDeadline = cancellationDeadline;
         this.status = EventStatus.DRAFT;
+    }
+
+    static Event restore(
+            Long id,
+            Long organizerId,
+            String title,
+            String description,
+            int capacity,
+            Instant registrationOpensAt,
+            Instant registrationClosesAt,
+            Instant startsAt,
+            Instant endsAt,
+            Instant cancellationDeadline,
+            EventStatus status) {
+
+        Event event = new Event(
+                id,
+                organizerId,
+                title,
+                description,
+                capacity,
+                registrationOpensAt,
+                registrationClosesAt,
+                startsAt,
+                endsAt,
+                cancellationDeadline
+        );
+
+        event.status = Objects.requireNonNull(
+                status,
+                "Event status is required."
+        );
+
+        return event;
     }
 
     public synchronized void update(
@@ -122,6 +157,20 @@ public class Event {
                 && !now.isBefore(registrationClosesAt)) {
 
             this.status = EventStatus.REGISTRATION_CLOSED;
+            return true;
+        }
+
+        return false;
+    }
+
+    public synchronized boolean completeIfDue(
+            Instant now) {
+
+        if ((status == EventStatus.PUBLISHED
+                || status == EventStatus.REGISTRATION_CLOSED)
+                && !now.isBefore(endsAt)) {
+
+            this.status = EventStatus.COMPLETED;
             return true;
         }
 

@@ -5,6 +5,8 @@ package com.campusevents.backend.event;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,6 +21,7 @@ public class EventService implements EventLookup {
         this.eventRepository = eventRepository;
     }
 
+    @Transactional
     public Event createEvent(
             Long organizerId,
             String title,
@@ -58,12 +61,16 @@ public class EventService implements EventLookup {
         return eventRepository.save(event);
     }
 
+    @Transactional
     public Event updateEvent(
             Long eventId,
             Long organizerId,
             EventRequest request) {
 
-        Event event = findOwnedEvent(eventId, organizerId);
+        Event event = findOwnedEventForUpdate(
+                eventId,
+                organizerId
+        );
 
         event.update(
                 request.title(),
@@ -79,18 +86,23 @@ public class EventService implements EventLookup {
         return eventRepository.save(event);
     }
 
+    @Transactional
     public Event publishEvent(
             Long eventId,
             Long organizerId,
             Instant now) {
 
-        Event event = findOwnedEvent(eventId, organizerId);
+        Event event = findOwnedEventForUpdate(
+                eventId,
+                organizerId
+        );
 
         event.publish(now);
 
         return eventRepository.save(event);
     }
 
+    @Transactional(readOnly = true)
     public List<Event> getOrganizerEvents(
             Long organizerId) {
 
@@ -99,6 +111,7 @@ public class EventService implements EventLookup {
         );
     }
 
+    @Transactional
     public List<Event> getPublishedEvents(Instant now) {
 
         closeExpiredRegistrations(now);
@@ -112,17 +125,49 @@ public class EventService implements EventLookup {
                 .toList();
     }
 
+    @Transactional
     public void closeExpiredRegistrations(Instant now) {
 
-        for (Event event : eventRepository.findAll()) {
+        for (Event candidate : eventRepository.findAll()) {
 
-            if (event.closeRegistrationIfDue(now)) {
+            boolean closureDue =
+                    candidate.getStatus() == EventStatus.PUBLISHED
+                    && !now.isBefore(
+                            candidate.getRegistrationClosesAt()
+                    );
+
+            boolean completionDue =
+                    (candidate.getStatus() == EventStatus.PUBLISHED
+                    || candidate.getStatus()
+                            == EventStatus.REGISTRATION_CLOSED)
+                    && !now.isBefore(candidate.getEndsAt());
+
+            if (!closureDue && !completionDue) {
+                continue;
+            }
+
+            Event event = eventRepository
+                    .findByIdForUpdate(candidate.getId())
+                    .orElse(null);
+
+            if (event == null) {
+                continue;
+            }
+
+            boolean registrationClosed =
+                    event.closeRegistrationIfDue(now);
+
+            boolean eventCompleted =
+                    event.completeIfDue(now);
+
+            if (registrationClosed || eventCompleted) {
                 eventRepository.save(event);
             }
         }
     }
 
-    private Event findOwnedEvent(
+    @Transactional(readOnly = true)
+    public Event findOwnedEvent(
             Long eventId,
             Long organizerId) {
 
@@ -134,6 +179,34 @@ public class EventService implements EventLookup {
                         )
                 );
 
+        validateOwnership(event, organizerId);
+
+        return event;
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Event findOwnedEventForUpdate(
+            Long eventId,
+            Long organizerId) {
+
+        Event event = eventRepository
+                .findByIdForUpdate(eventId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Event not found."
+                        )
+                );
+
+        validateOwnership(event, organizerId);
+
+        return event;
+    }
+
+    private void validateOwnership(
+            Event event,
+            Long organizerId) {
+
         if (organizerId == null
                 || !Objects.equals(
                         event.getOrganizerId(),
@@ -144,11 +217,10 @@ public class EventService implements EventLookup {
                     "You can only manage your own events."
             );
         }
-
-        return event;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public EventSnapshot findById(Long eventId) {
 
         Event event = eventRepository.findById(eventId)
