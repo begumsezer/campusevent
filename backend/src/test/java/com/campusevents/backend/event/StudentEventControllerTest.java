@@ -5,7 +5,6 @@ package com.campusevents.backend.event;
 import com.campusevents.registration.InMemoryRegistrationRepository;
 import com.campusevents.registration.Registration;
 import com.campusevents.registration.RegistrationStatus;
-import com.campusevents.waitlist.WaitlistService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,12 +35,12 @@ class StudentEventControllerTest {
 
         registrations = new InMemoryRegistrationRepository();
 
-        WaitlistService waitlistService =
-                new WaitlistService(registrations, clock);
+        EventCapacityService capacityService =
+                new EventCapacityService(registrations);
 
         controller = new StudentEventController(
                 eventService,
-                waitlistService,
+                capacityService,
                 clock
         );
     }
@@ -128,5 +127,24 @@ class StudentEventControllerTest {
         assertTrue(
                 controller.getPublishedEvents().isEmpty()
         );
+    }
+
+    @Test
+    void shouldCountAttendanceStatusesAsOccupiedSeats() {
+
+        Event event = createPublishedEvent(5);
+
+        addRegistration(event, 1L, RegistrationStatus.CONFIRMED);
+        addRegistration(event, 2L, RegistrationStatus.ATTENDED);
+        addRegistration(event, 3L, RegistrationStatus.NO_SHOW);
+        addRegistration(event, 4L, RegistrationStatus.WAITLISTED);
+        addRegistration(event, 5L, RegistrationStatus.CANCELLED);
+
+        StudentEventResponse response =
+                controller.getPublishedEvents().getFirst();
+
+        assertEquals(3L, response.registeredCount());
+        assertEquals(2, response.remainingSeats());
+        assertFalse(response.full());
     }
 }

@@ -3,6 +3,7 @@
 package com.campusevents.backend.event;
 
 import java.time.Instant;
+import java.util.Objects;
 
 public class Event {
 
@@ -19,7 +20,7 @@ public class Event {
     private Instant startsAt;
     private Instant endsAt;
     private Instant cancellationDeadline;
-    private EventStatus status;
+    private volatile EventStatus status;
 
     public Event(
             Long id,
@@ -60,6 +61,40 @@ public class Event {
         this.endsAt = endsAt;
         this.cancellationDeadline = cancellationDeadline;
         this.status = status;
+    }
+
+    static Event restore(
+            Long id,
+            Long organizerId,
+            String title,
+            String description,
+            int capacity,
+            Instant registrationOpensAt,
+            Instant registrationClosesAt,
+            Instant startsAt,
+            Instant endsAt,
+            Instant cancellationDeadline,
+            EventStatus status) {
+
+        Event event = new Event(
+                id,
+                organizerId,
+                title,
+                description,
+                capacity,
+                registrationOpensAt,
+                registrationClosesAt,
+                startsAt,
+                endsAt,
+                cancellationDeadline
+        );
+
+        event.status = Objects.requireNonNull(
+                status,
+                "Event status is required."
+        );
+
+        return event;
     }
 
     public synchronized void update(
@@ -139,6 +174,76 @@ public class Event {
         }
 
         return false;
+    }
+
+    public synchronized boolean completeIfDue(
+            Instant now) {
+
+        if ((status == EventStatus.PUBLISHED
+                || status == EventStatus.REGISTRATION_CLOSED)
+                && !now.isBefore(endsAt)) {
+
+            this.status = EventStatus.COMPLETED;
+            return true;
+        }
+
+        return false;
+    }
+
+    public synchronized boolean cancel() {
+
+        if (status == EventStatus.CANCELLED) {
+            return false;
+        }
+
+        if (status == EventStatus.COMPLETED) {
+
+            throw new IllegalStateException(
+                    "Completed events cannot be cancelled."
+            );
+        }
+
+        this.status = EventStatus.CANCELLED;
+
+        return true;
+    }
+
+    public synchronized boolean changeCapacity(
+            int newCapacity,
+            long occupiedCount) {
+
+        validateCapacity(newCapacity);
+
+        if (occupiedCount < 0) {
+
+            throw new IllegalArgumentException(
+                    "Occupied seat count cannot be negative."
+            );
+        }
+
+        if (status == EventStatus.CANCELLED
+                || status == EventStatus.COMPLETED) {
+
+            throw new IllegalStateException(
+                    "Capacity cannot be changed for cancelled or completed events."
+            );
+        }
+
+        if (newCapacity < occupiedCount) {
+
+            throw new CapacityBelowConfirmedException(
+                    newCapacity,
+                    occupiedCount
+            );
+        }
+
+        if (this.capacity == newCapacity) {
+            return false;
+        }
+
+        this.capacity = newCapacity;
+
+        return true;
     }
 
     private static void validateCapacity(int capacity) {
