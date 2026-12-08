@@ -69,3 +69,16 @@ export function registerForEvent(eventId: number) {
     { method: 'POST' },
   );
 }
+
+export interface StudentRegistration {
+  id: number;
+  eventId: number;
+  eventTitle: string | null;
+  startsAt: string | null;
+  status: 'CONFIRMED' | 'WAITLISTED' | 'CANCELLED' | 'ATTENDED' | 'NO_SHOW';
+  waitlistPosition: number | null;
+}
+
+export function listStudentRegistrations(signal: AbortSignal) {
+  return request<StudentRegistration[]>('/api/student/registrations', { signal });
+}

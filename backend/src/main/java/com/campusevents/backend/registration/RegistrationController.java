@@ -1,9 +1,12 @@
 package com.campusevents.backend.registration;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,19 +18,28 @@ import com.campusevents.backend.auth.User;
 import com.campusevents.backend.auth.UserRepository;
 
 @RestController
-@RequestMapping("/api/student/events/{eventId}/registrations")
+@RequestMapping("/api/student")
 @PreAuthorize("hasRole('STUDENT')")
 public class RegistrationController {
 
 	private final RegistrationService registrationService;
 	private final UserRepository userRepository;
 
-	public RegistrationController(RegistrationService registrationService, UserRepository userRepository) {
+	private final StudentRegistrationQuery studentRegistrations;
+
+	public RegistrationController(RegistrationService registrationService, UserRepository userRepository,
+	        StudentRegistrationQuery studentRegistrations) {
+	    this.studentRegistrations = studentRegistrations;
 		this.registrationService = registrationService;
 		this.userRepository = userRepository;
 	}
 
-	@PostMapping
+	@GetMapping("/registrations")
+	public List<StudentRegistrationView> registrations(Authentication authentication) {
+		return studentRegistrations.findByStudentId(currentStudent(authentication).getId());
+	}
+
+	@PostMapping("/events/{eventId}/registrations")
 	public ResponseEntity<RegistrationResponse> register(@PathVariable Long eventId, Authentication authentication) {
 		User student = currentStudent(authentication);
 		try {

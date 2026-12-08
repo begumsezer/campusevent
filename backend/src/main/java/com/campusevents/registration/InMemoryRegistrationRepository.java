@@ -30,6 +30,13 @@ public class InMemoryRegistrationRepository implements RegistrationRepository {
     }
 
     @Override
+    public List<Registration> findByStudentId(long studentId) {
+        return registrations.values().stream()
+                .filter(registration -> registration.studentId() == studentId)
+                .toList();
+    }
+
+    @Override
     public Optional<Registration> findById(long id) {
         return Optional.ofNullable(registrations.get(id));
     }

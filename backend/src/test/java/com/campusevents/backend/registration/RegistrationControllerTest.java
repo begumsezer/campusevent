@@ -1,5 +1,6 @@
 package com.campusevents.backend.registration;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +21,9 @@ import com.campusevents.backend.auth.User;
 import com.campusevents.backend.auth.UserRepository;
 import com.campusevents.backend.event.Event;
 import com.campusevents.backend.event.EventService;
+import com.campusevents.registration.Registration;
+import com.campusevents.registration.RegistrationRepository;
+import com.campusevents.registration.RegistrationStatus;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -41,6 +45,9 @@ class RegistrationControllerTest {
 	private EventService eventService;
 
 	private String studentToken;
+
+	@Autowired
+	private RegistrationRepository registrations;
 
 	@BeforeEach
 	void setUp() {
@@ -97,6 +104,35 @@ class RegistrationControllerTest {
 
 		mockMvc.perform(post("/api/student/events/{eventId}/registrations", event.getId()))
 				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void listsOnlyTheAuthenticatedStudentsRegistrationsWithCurrentQueuePosition() throws Exception {
+		var studentId = userRepository.findByEmail(STUDENT_EMAIL).orElseThrow().getId();
+		var nextStudentId = studentId + 1;
+		var confirmed = publishedEvent(2);
+		var waitlisted = publishedEvent(2);
+		var cancelled = publishedEvent(2);
+		var now = Instant.now();
+
+		registrations.save(Registration.newRegistration(confirmed.getId(), studentId, RegistrationStatus.CONFIRMED, now));
+		registrations.save(Registration.newRegistration(waitlisted.getId(), nextStudentId, RegistrationStatus.WAITLISTED, now.minusSeconds(1)));
+		registrations.save(Registration.newRegistration(waitlisted.getId(), studentId, RegistrationStatus.WAITLISTED, now.plusSeconds(1)));
+		registrations.save(Registration.newRegistration(cancelled.getId(), studentId, RegistrationStatus.CANCELLED, now.plusSeconds(2)));
+
+		mockMvc.perform(get("/api/student/registrations")
+						.header("Authorization", "Bearer " + studentToken))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(3))
+				.andExpect(jsonPath("$[0].status").value("CANCELLED"))
+				.andExpect(jsonPath("$[1].status").value("WAITLISTED"))
+				.andExpect(jsonPath("$[1].waitlistPosition").value(2))
+				.andExpect(jsonPath("$[2].status").value("CONFIRMED"));
+	}
+
+	@Test
+	void requiresAuthenticationToListRegistrations() throws Exception {
+		mockMvc.perform(get("/api/student/registrations")).andExpect(status().isUnauthorized());
 	}
 
 	private Event publishedEvent(int capacity) {

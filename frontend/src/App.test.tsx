@@ -59,3 +59,23 @@ test.each([
     headers: new Headers({ Authorization: 'Bearer student-token' }),
   }));
 });
+
+test('displays the authenticated student registrations and queue position', async () => {
+  sessionStorage.setItem('campusevent.studentToken', 'student-token');
+  const fetchApi = vi.fn(async () => Response.json([
+    { id: 1, eventId: 4, eventTitle: 'Workshop', status: 'CONFIRMED', waitlistPosition: null },
+    { id: 2, eventId: 5, eventTitle: 'Concert', status: 'WAITLISTED', waitlistPosition: 2 },
+    { id: 3, eventId: 6, eventTitle: 'Seminar', status: 'CANCELLED', waitlistPosition: null },
+  ]));
+  vi.stubGlobal('fetch', fetchApi);
+  window.history.replaceState({}, '', '/registrations');
+  render(<App />);
+
+  expect(await screen.findByText('CONFIRMED')).toBeTruthy();
+  expect(screen.getByText('WAITLISTED')).toBeTruthy();
+  expect(screen.getByText('#2')).toBeTruthy();
+  expect(screen.getByText('CANCELLED')).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledWith('/api/student/registrations', expect.objectContaining({
+    headers: new Headers({ Authorization: 'Bearer student-token' }),
+  }));
+});
