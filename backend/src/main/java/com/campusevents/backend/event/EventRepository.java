@@ -11,6 +11,10 @@ public interface EventRepository {
 
     Optional<Event> findById(Long id);
 
+    default Optional<Event> findByIdForUpdate(Long id) {
+        return findById(id);
+    }
+
     List<Event> findAll();
 
     List<Event> findByOrganizerId(Long organizerId);
