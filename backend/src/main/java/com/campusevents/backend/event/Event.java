@@ -121,6 +121,13 @@ public class Event {
         this.status = EventStatus.PUBLISHED;
     }
 
+    public synchronized void cancel() {
+        if (status != EventStatus.PUBLISHED && status != EventStatus.REGISTRATION_CLOSED) {
+            throw new IllegalStateException("Only an active event can be cancelled.");
+        }
+        status = EventStatus.CANCELLED;
+    }
+
     public synchronized boolean closeRegistrationIfDue(
             Instant now) {
 

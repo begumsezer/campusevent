@@ -18,13 +18,12 @@ public class NotificationStore {
         this.jdbc = jdbc;
     }
 
-    public List<StudentNotification> findByStudentEmail(String email) {
+    public List<StudentNotification> findByStudentId(long studentId) {
         return jdbc.sql("""
                 SELECT n.id, n.type, n.message, n.created_at, n.read
-                FROM notifications n JOIN users u ON u.id = n.recipient_id
-                WHERE lower(u.email) = lower(:email) AND u.active = true AND u.role = 'STUDENT'
+                FROM notifications n WHERE n.recipient_id = :studentId
                 ORDER BY n.created_at DESC, n.id DESC
-                """).param("email", email).query((row, index) -> new StudentNotification(
+                """).param("studentId", studentId).query((row, index) -> new StudentNotification(
                         row.getLong("id"), row.getString("type"), row.getString("message"),
                         row.getObject("created_at", OffsetDateTime.class).toInstant(), row.getBoolean("read"))).list();
     }

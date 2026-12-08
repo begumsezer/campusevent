@@ -2,7 +2,9 @@ package com.campusevents.backend.registration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,6 +41,7 @@ class PromotionNotificationIntegrationTest {
     @Autowired RegistrationService service;
     @Autowired RegistrationTransactions transactions;
     @Autowired NotificationOutbox outbox;
+    @Autowired OrganizerCancellationService cancellations;
     @Autowired JwtService jwt;
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
@@ -85,6 +88,62 @@ class PromotionNotificationIntegrationTest {
                 """).param("id", fixture.recipient().getId()).query(Long.class).single()).isZero();
     }
 
+    @Test
+    void onlyOwnerCanCancelRegistrationAndStudentsReceiveTheAppropriateNotification() throws Exception {
+        Fixture fixture = fixture();
+        long eventId = fixture.confirmed().eventId();
+        long id = fixture.confirmed().id();
+        String endpoint = "/api/organizer/events/{eventId}/registrations/{id}";
+        mvc.perform(delete(endpoint, eventId, id).header("Authorization", bearer(user(Role.ORGANIZER))))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(endpoint, eventId, id).header("Authorization", bearer(fixture.other())))
+                .andExpect(status().isForbidden());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(delete(endpoint, eventId, id).header("Authorization", bearer(fixture.organizer())))
+                    .andExpect(status().isNoContent());
+        }
+        assertThat(state(fixture.confirmed())).isEqualTo(RegistrationStatus.CANCELLED);
+        assertThat(state(fixture.waiting())).isEqualTo(RegistrationStatus.CONFIRMED);
+        assertNotification(fixture.other(), "ORGANIZER_CANCELLATION");
+        assertNotification(fixture.recipient(), "WAITLIST_PROMOTION");
+    }
+
+    @Test
+    void cancellingEventNotifiesEachAffectedStudentAndDoesNotPromote() throws Exception {
+        Fixture fixture = fixture();
+        long eventId = fixture.confirmed().eventId();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(post("/api/organizer/events/{id}/cancel", eventId)
+                            .header("Authorization", bearer(fixture.organizer())))
+                    .andExpect(status().isNoContent());
+        }
+        assertThat(events.findById(eventId).status().name()).isEqualTo("CANCELLED");
+        assertThat(registrations.findByEventId(eventId)).allMatch(r -> r.status() == RegistrationStatus.CANCELLED);
+        assertNotification(fixture.other(), "EVENT_CANCELLATION");
+        assertNotification(fixture.recipient(), "EVENT_CANCELLATION");
+    }
+
+    @Test
+    void rollingBackEventCancellationRestoresTheEventAndDoesNotNotify() throws Exception {
+        Fixture fixture = fixture();
+        long eventId = fixture.confirmed().eventId();
+        assertThatThrownBy(() -> transactions.forEvent(eventId, () -> {
+            cancellations.cancelEvent(eventId, fixture.organizer().getId());
+            throw new IllegalStateException("Force rollback");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(events.findById(eventId).status().name()).isEqualTo("PUBLISHED");
+        assertThat(state(fixture.confirmed())).isEqualTo(RegistrationStatus.CONFIRMED);
+        assertThat(state(fixture.waiting())).isEqualTo(RegistrationStatus.WAITLISTED);
+        mvc.perform(get("/api/student/notifications").header("Authorization", bearer(fixture.recipient())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    private void assertNotification(User recipient, String type) throws Exception {
+        mvc.perform(get("/api/student/notifications").header("Authorization", bearer(recipient)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].type").value(type));
+    }
+
     private Fixture fixture() {
         User organizer = user(Role.ORGANIZER);
         User other = user(Role.STUDENT);
@@ -100,7 +159,7 @@ class PromotionNotificationIntegrationTest {
                 user(Role.STUDENT).getId(), RegistrationStatus.CONFIRMED, now));
         var waiting = registrations.save(Registration.newRegistration(event.getId(),
                 recipient.getId(), RegistrationStatus.WAITLISTED, now));
-        return new Fixture(other, recipient, confirmed, waiting);
+        return new Fixture(organizer, other, recipient, confirmed, waiting);
     }
 
     private User user(Role role) {
@@ -115,6 +174,6 @@ class PromotionNotificationIntegrationTest {
         return registrations.findById(registration.id()).orElseThrow().status();
     }
 
-    private record Fixture(User other, User recipient, Registration confirmed, Registration waiting) {
+    private record Fixture(User organizer, User other, User recipient, Registration confirmed, Registration waiting) {
     }
 }

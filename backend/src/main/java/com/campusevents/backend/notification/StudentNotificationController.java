@@ -2,6 +2,8 @@ package com.campusevents.backend.notification;
 
 import java.util.List;
 
+import com.campusevents.backend.auth.StudentIdentity;
+
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,7 +17,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class StudentNotificationController {
     private final ObjectProvider<NotificationStore> stores;
 
-    public StudentNotificationController(ObjectProvider<NotificationStore> stores) {
+    private final StudentIdentity students;
+
+    public StudentNotificationController(ObjectProvider<NotificationStore> stores, StudentIdentity students) {
+        this.students = students;
         this.stores = stores;
     }
 
@@ -25,6 +30,6 @@ public class StudentNotificationController {
         if (store == null) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Notifications are unavailable.");
         }
-        return store.findByStudentEmail(authentication.getName());
+        return store.findByStudentId(students.requireId(authentication));
     }
 }

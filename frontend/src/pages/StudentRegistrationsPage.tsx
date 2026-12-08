@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cancelRegistration, listStudentRegistrations, signOut, withdrawFromWaitlist, type StudentRegistration } from '../api/studentApi';
+import Button from '../components/Button';
 import './EventListPage.css';
 import '../components/EventCard.css';
 
@@ -65,11 +66,11 @@ export default function StudentRegistrationsPage() {
         {error && (
           <div>
             <p role="alert">{error}</p>
-            <button type="button" onClick={() => {
+            <Button variant="secondary" onClick={() => {
               setError('');
               setLoading(true);
               setAttempt(attempt + 1);
-            }}>Try again</button>
+            }}>Try again</Button>
             {' '}<Link to="/login">Sign in</Link>
           </div>
         )}
@@ -88,11 +89,11 @@ export default function StudentRegistrationsPage() {
                   <p>Waiting-list position: <strong>#{registration.waitlistPosition}</strong></p>
                 )}
                 {(registration.canWithdraw || registration.canCancel) && (
-                  <button type="button" disabled={changing !== null} onClick={() => void cancel(registration)}>
+                  <Button variant="secondary" fullWidth disabled={changing !== null} onClick={() => void cancel(registration)}>
                     {changing === registration.id
                       ? 'Updating…'
                       : registration.canWithdraw ? 'Leave waiting list' : 'Cancel registration'}
-                  </button>
+                  </Button>
                 )}
               </article>
             ))}

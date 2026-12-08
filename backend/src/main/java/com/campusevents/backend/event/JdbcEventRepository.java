@@ -66,6 +66,14 @@ public class JdbcEventRepository implements EventRepository {
         return jdbc.sql(SELECT + " WHERE organizer_id = :id").param("id", organizerId).query(this::map).list();
     }
 
+    @Override
+    public void closeExpiredRegistrations(Instant now) {
+        jdbc.sql("""
+                UPDATE events SET status = 'REGISTRATION_CLOSED'
+                WHERE status = 'PUBLISHED' AND registration_closes_at <= :now
+                """).param("now", utc(now)).update();
+    }
+
     private Event map(ResultSet row, int index) throws SQLException {
         return new Event(row.getLong("id"), row.getLong("organizer_id"), row.getString("title"),
                 row.getString("description"), row.getInt("capacity"), instant(row, "registration_opens_at"),

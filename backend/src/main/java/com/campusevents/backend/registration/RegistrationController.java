@@ -14,9 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.campusevents.backend.auth.Role;
-import com.campusevents.backend.auth.User;
-import com.campusevents.backend.auth.UserRepository;
+import com.campusevents.backend.auth.StudentIdentity;
 import com.campusevents.registration.RegistrationStatus;
 
 @RestController
@@ -25,54 +23,43 @@ import com.campusevents.registration.RegistrationStatus;
 public class RegistrationController {
 
 	private final RegistrationService registrationService;
-	private final UserRepository userRepository;
+	private final StudentIdentity students;
 
 	private final StudentRegistrationQuery studentRegistrations;
 
-	public RegistrationController(RegistrationService registrationService, UserRepository userRepository,
+	public RegistrationController(RegistrationService registrationService, StudentIdentity students,
 	        StudentRegistrationQuery studentRegistrations) {
 	    this.studentRegistrations = studentRegistrations;
 		this.registrationService = registrationService;
-		this.userRepository = userRepository;
+		this.students = students;
 	}
 
 	@GetMapping("/registrations")
 	public List<StudentRegistrationView> registrations(Authentication authentication) {
-		return studentRegistrations.findByStudentId(currentStudent(authentication).getId());
+		return studentRegistrations.findByStudentId(students.requireId(authentication));
 	}
 
 	@DeleteMapping("/registrations/{registrationId}/waitlist")
 	public ResponseEntity<Void> withdraw(@PathVariable long registrationId, Authentication authentication) {
-		registrationService.cancel(registrationId, currentStudent(authentication).getId(), RegistrationStatus.WAITLISTED);
+		registrationService.cancel(registrationId, students.requireId(authentication), RegistrationStatus.WAITLISTED);
 		return ResponseEntity.noContent().build();
 	}
 
 	@DeleteMapping("/registrations/{registrationId}")
 	public ResponseEntity<Void> cancel(@PathVariable long registrationId, Authentication authentication) {
-		registrationService.cancel(registrationId, currentStudent(authentication).getId(), RegistrationStatus.CONFIRMED);
+		registrationService.cancel(registrationId, students.requireId(authentication), RegistrationStatus.CONFIRMED);
 		return ResponseEntity.noContent().build();
 	}
 
 	@PostMapping("/events/{eventId}/registrations")
 	public ResponseEntity<RegistrationResponse> register(@PathVariable Long eventId, Authentication authentication) {
-		User student = currentStudent(authentication);
+		long studentId = students.requireId(authentication);
 		try {
-			RegistrationResult result = registrationService.register(eventId, student.getId());
+			RegistrationResult result = registrationService.register(eventId, studentId);
 			return ResponseEntity.status(HttpStatus.CREATED).body(RegistrationResponse.from(result));
 		} catch (IllegalArgumentException notFound) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, notFound.getMessage());
 		}
 	}
 
-	private User currentStudent(Authentication authentication) {
-		if (authentication == null || !authentication.isAuthenticated()) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required.");
-		}
-		User student = userRepository.findByEmail(authentication.getName())
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Student account not found."));
-		if (!student.isActive() || student.getRole() != Role.STUDENT) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied.");
-		}
-		return student;
-	}
 }

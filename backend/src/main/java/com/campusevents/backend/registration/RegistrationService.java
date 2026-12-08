@@ -71,25 +71,31 @@ public class RegistrationService {
 						"This registration can no longer be cancelled.");
 			}
 
-			Registration cancelled = current.withStatus(RegistrationStatus.CANCELLED);
-			if (expectedStatus == RegistrationStatus.CONFIRMED && now.isBefore(event.startsAt().minus(PROMOTION_CUTOFF))) {
-				var queue = WaitlistPolicy.queue(registrations.findByEventId(current.eventId()));
-				if (!queue.isEmpty()) {
-					Registration promoted = queue.getFirst().withStatus(RegistrationStatus.CONFIRMED);
-					registrations.updateStatuses(List.of(cancelled, promoted));
-					if (notifications != null) {
-						notifications.record(promoted.studentId(), "WAITLIST_PROMOTION",
-								"Your waiting-list registration for event #" + current.eventId() + " is now confirmed.");
-					}
-					return null;
-				}
-			}
-			registrations.save(cancelled);
+			cancelAndPromote(current, event.startsAt(), now);
 			return null;
 		});
 	}
 
-	private <T> T forEvent(long eventId, Supplier<T> change) {
+	void cancelAndPromote(Registration current, Instant startsAt, Instant now) {
+		Registration cancelled = current.withStatus(RegistrationStatus.CANCELLED);
+		if (current.status() == RegistrationStatus.CONFIRMED && now.isBefore(startsAt.minus(PROMOTION_CUTOFF))) {
+			var queue = WaitlistPolicy.queue(registrations.findByEventId(current.eventId()));
+			if (!queue.isEmpty()) {
+				Registration promoted = queue.getFirst().withStatus(RegistrationStatus.CONFIRMED);
+				registrations.updateStatuses(List.of(cancelled, promoted));
+				notifyStudent(promoted.studentId(), "WAITLIST_PROMOTION",
+						"Your waiting-list registration for event #" + current.eventId() + " is now confirmed.");
+				return;
+			}
+		}
+		registrations.save(cancelled);
+	}
+
+	void notifyStudent(long studentId, String type, String message) {
+		if (notifications != null) notifications.record(studentId, type, message);
+	}
+
+	<T> T forEvent(long eventId, Supplier<T> change) {
 		if (transactions != null) {
 			return transactions.forEvent(eventId, change);
 		}

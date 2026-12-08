@@ -113,13 +113,7 @@ public class EventService implements EventLookup {
     }
 
     public void closeExpiredRegistrations(Instant now) {
-
-        for (Event event : eventRepository.findAll()) {
-
-            if (event.closeRegistrationIfDue(now)) {
-                eventRepository.save(event);
-            }
-        }
+        eventRepository.closeExpiredRegistrations(now);
     }
 
     private Event findOwnedEvent(
