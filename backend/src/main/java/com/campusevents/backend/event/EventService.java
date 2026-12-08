@@ -116,13 +116,19 @@ public class EventService implements EventLookup {
 
         for (Event event : eventRepository.findAll()) {
 
-            if (event.closeRegistrationIfDue(now)) {
+            boolean registrationClosed =
+                    event.closeRegistrationIfDue(now);
+
+            boolean eventCompleted =
+                    event.completeIfDue(now);
+
+            if (registrationClosed || eventCompleted) {
                 eventRepository.save(event);
             }
         }
     }
 
-    private Event findOwnedEvent(
+    public Event findOwnedEvent(
             Long eventId,
             Long organizerId) {
 
