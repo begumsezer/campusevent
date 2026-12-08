@@ -164,7 +164,8 @@ public class EventService implements EventLookup {
                 event.getStatus(),
                 event.getRegistrationOpensAt(),
                 event.getRegistrationClosesAt(),
-                event.getCancellationDeadline()
+                event.getCancellationDeadline(),
+                event.getStartsAt()
         );
     }
 }

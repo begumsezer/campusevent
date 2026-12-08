@@ -1,7 +1,9 @@
 package com.campusevents.backend.registration;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,8 @@ import com.campusevents.waitlist.WaitlistService;
 
 @Service
 public class RegistrationService {
+
+	private static final Duration PROMOTION_CUTOFF = Duration.ofHours(2);
 
 	private final Clock clock;
 	private final EventLookup events;
@@ -42,7 +46,7 @@ public class RegistrationService {
 		}
 	}
 
-	public void withdraw(long registrationId, long studentId) {
+	public void cancel(long registrationId, long studentId, RegistrationStatus expectedStatus) {
 		Registration registration = findOwnedRegistration(registrationId, studentId);
 		synchronized (registrationLocks.computeIfAbsent(registration.eventId(), ignored -> new Object())) {
 			Registration current = findOwnedRegistration(registrationId, studentId);
@@ -50,11 +54,23 @@ public class RegistrationService {
 				return;
 			}
 			EventSnapshot event = events.findById(current.eventId());
-			if (!WaitlistWithdrawal.isAllowed(current.status(), event.status(), event.cancellationDeadline(), clock.instant())) {
+			Instant now = clock.instant();
+			if (current.status() != expectedStatus
+					|| !StudentCancellationPolicy.isAllowed(event.status(), event.cancellationDeadline(), now)) {
 				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
-						"You can no longer leave the waiting list for this event.");
+						"This registration can no longer be cancelled.");
 			}
-			registrations.save(current.withStatus(RegistrationStatus.CANCELLED));
+
+			Registration cancelled = current.withStatus(RegistrationStatus.CANCELLED);
+			if (expectedStatus == RegistrationStatus.CONFIRMED && now.isBefore(event.startsAt().minus(PROMOTION_CUTOFF))) {
+				var queue = WaitlistPolicy.queue(registrations.findByEventId(current.eventId()));
+				if (!queue.isEmpty()) {
+					Registration promoted = queue.getFirst().withStatus(RegistrationStatus.CONFIRMED);
+					registrations.updateStatuses(List.of(cancelled, promoted));
+					return;
+				}
+			}
+			registrations.save(cancelled);
 		}
 	}
 

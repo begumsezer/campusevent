@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.campusevents.backend.auth.Role;
 import com.campusevents.backend.auth.User;
 import com.campusevents.backend.auth.UserRepository;
+import com.campusevents.registration.RegistrationStatus;
 
 @RestController
 @RequestMapping("/api/student")
@@ -42,7 +43,13 @@ public class RegistrationController {
 
 	@DeleteMapping("/registrations/{registrationId}/waitlist")
 	public ResponseEntity<Void> withdraw(@PathVariable long registrationId, Authentication authentication) {
-		registrationService.withdraw(registrationId, currentStudent(authentication).getId());
+		registrationService.cancel(registrationId, currentStudent(authentication).getId(), RegistrationStatus.WAITLISTED);
+		return ResponseEntity.noContent().build();
+	}
+
+	@DeleteMapping("/registrations/{registrationId}")
+	public ResponseEntity<Void> cancel(@PathVariable long registrationId, Authentication authentication) {
+		registrationService.cancel(registrationId, currentStudent(authentication).getId(), RegistrationStatus.CONFIRMED);
 		return ResponseEntity.noContent().build();
 	}
 

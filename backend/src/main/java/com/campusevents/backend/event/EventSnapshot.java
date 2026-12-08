@@ -8,5 +8,6 @@ public record EventSnapshot(
 		EventStatus status,
 		Instant registrationOpensAt,
 		Instant registrationClosesAt,
-		Instant cancellationDeadline) {
+		Instant cancellationDeadline,
+		Instant startsAt) {
 }

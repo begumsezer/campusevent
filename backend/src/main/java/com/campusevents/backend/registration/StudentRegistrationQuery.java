@@ -44,10 +44,12 @@ public class StudentRegistrationQuery {
                 position = queuePosition.getAsInt();
             }
         }
+        boolean cancellable = event != null && StudentCancellationPolicy.isAllowed(
+                event.getStatus(), event.getCancellationDeadline(), clock.instant());
         return new StudentRegistrationView(registration.id(), registration.eventId(),
                 event == null ? null : event.getTitle(), event == null ? null : event.getStartsAt(),
                 registration.status(), position,
-                event != null && WaitlistWithdrawal.isAllowed(registration.status(), event.getStatus(),
-                        event.getCancellationDeadline(), clock.instant()));
+                cancellable && registration.status() == RegistrationStatus.WAITLISTED,
+                cancellable && registration.status() == RegistrationStatus.CONFIRMED);
     }
 }

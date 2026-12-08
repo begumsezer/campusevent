@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { listStudentRegistrations, signOut, withdrawFromWaitlist, type StudentRegistration } from '../api/studentApi';
+import { cancelRegistration, listStudentRegistrations, signOut, withdrawFromWaitlist, type StudentRegistration } from '../api/studentApi';
 import './EventListPage.css';
 import '../components/EventCard.css';
 
@@ -10,20 +10,24 @@ export default function StudentRegistrationsPage() {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
 
-  const [withdrawing, setWithdrawing] = useState<number | null>(null);
-  const [withdrawError, setWithdrawError] = useState('');
+  const [changing, setChanging] = useState<number | null>(null);
+  const [actionError, setActionError] = useState('');
 
-  async function withdraw(registrationId: number) {
-    setWithdrawing(registrationId);
-    setWithdrawError('');
+  async function cancel(registration: StudentRegistration) {
+    setChanging(registration.id);
+    setActionError('');
     try {
-      await withdrawFromWaitlist(registrationId);
+      if (registration.canWithdraw) {
+        await withdrawFromWaitlist(registration.id);
+      } else {
+        await cancelRegistration(registration.id);
+      }
       setLoading(true);
       setAttempt(count => count + 1);
     } catch (error) {
-      setWithdrawError(error instanceof Error ? error.message : 'Could not leave the waiting list.');
+      setActionError(error instanceof Error ? error.message : 'Could not update this registration.');
     } finally {
-      setWithdrawing(null);
+      setChanging(null);
     }
   }
 
@@ -55,7 +59,7 @@ export default function StudentRegistrationsPage() {
       </header>
       <main className="events-main">
         <h1>My Registrations</h1>
-        {withdrawError && <p role="alert">{withdrawError}</p>}
+        {actionError && <p role="alert">{actionError}</p>}
         {loading && <p role="status">Loading registrations…</p>}
         {error && (
           <div>
@@ -82,9 +86,11 @@ export default function StudentRegistrationsPage() {
                 {registration.status === 'WAITLISTED' && registration.waitlistPosition !== null && (
                   <p>Waiting-list position: <strong>#{registration.waitlistPosition}</strong></p>
                 )}
-                {registration.canWithdraw && (
-                  <button type="button" disabled={withdrawing !== null} onClick={() => void withdraw(registration.id)}>
-                    {withdrawing === registration.id ? 'Leaving…' : 'Leave waiting list'}
+                {(registration.canWithdraw || registration.canCancel) && (
+                  <button type="button" disabled={changing !== null} onClick={() => void cancel(registration)}>
+                    {changing === registration.id
+                      ? 'Updating…'
+                      : registration.canWithdraw ? 'Leave waiting list' : 'Cancel registration'}
                   </button>
                 )}
               </article>

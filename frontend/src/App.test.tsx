@@ -80,27 +80,31 @@ test('displays the authenticated student registrations and queue position', asyn
   }));
 });
 
-test('leaves an eligible waiting list and reloads the registration history', async () => {
+test.each([
+  { status: 'WAITLISTED', button: 'Leave waiting list', suffix: '/waitlist' },
+  { status: 'CONFIRMED', button: 'Cancel registration', suffix: '' },
+])('cancels an eligible $status registration and reloads history', async ({ status, button, suffix }) => {
   sessionStorage.setItem('campusevent.studentToken', 'student-token');
   let withdrawn = false;
   const fetchApi = vi.fn(async (url: string, options?: RequestInit) => {
-    if (url === '/api/student/registrations/2/waitlist' && options?.method === 'DELETE') {
+    if (url === `/api/student/registrations/2${suffix}` && options?.method === 'DELETE') {
       withdrawn = true;
       return new Response(null, { status: 204 });
     }
     return Response.json([{
       id: 2, eventId: 5, eventTitle: 'Concert',
-      status: withdrawn ? 'CANCELLED' : 'WAITLISTED',
-      waitlistPosition: withdrawn ? null : 2,
-      canWithdraw: !withdrawn,
+      status: withdrawn ? 'CANCELLED' : status,
+      waitlistPosition: !withdrawn && status === 'WAITLISTED' ? 2 : null,
+      canWithdraw: !withdrawn && status === 'WAITLISTED',
+      canCancel: !withdrawn && status === 'CONFIRMED',
     }]);
   });
   vi.stubGlobal('fetch', fetchApi);
   window.history.replaceState({}, '', '/registrations');
   render(<App />);
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Leave waiting list' }));
+  fireEvent.click(await screen.findByRole('button', { name: button }));
   expect(await screen.findByText('CANCELLED')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Leave waiting list' })).toBeNull();
+  expect(screen.queryByRole('button', { name: button })).toBeNull();
   expect(fetchApi).toHaveBeenCalledTimes(3);
 });

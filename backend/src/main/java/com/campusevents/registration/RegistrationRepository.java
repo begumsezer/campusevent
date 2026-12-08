@@ -17,4 +17,7 @@ public interface RegistrationRepository {
 
     /** Inserts the registration (assigning an id when it has none) or replaces the one with the same id. */
     Registration save(Registration registration);
+
+    /** Applies status changes to existing registrations as a single update. */
+    void updateStatuses(List<Registration> changes);
 }

@@ -78,6 +78,11 @@ export interface StudentRegistration {
   status: 'CONFIRMED' | 'WAITLISTED' | 'CANCELLED' | 'ATTENDED' | 'NO_SHOW';
   waitlistPosition: number | null;
   canWithdraw: boolean;
+  canCancel: boolean;
+}
+
+export function cancelRegistration(registrationId: number) {
+  return request<void>(`/api/student/registrations/${registrationId}`, { method: 'DELETE' });
 }
 
 export function withdrawFromWaitlist(registrationId: number) {
