@@ -19,7 +19,7 @@ public class Event {
     private Instant startsAt;
     private Instant endsAt;
     private Instant cancellationDeadline;
-    private EventStatus status;
+    private volatile EventStatus status;
 
     public Event(
             Long id,
@@ -122,6 +122,20 @@ public class Event {
                 && !now.isBefore(registrationClosesAt)) {
 
             this.status = EventStatus.REGISTRATION_CLOSED;
+            return true;
+        }
+
+        return false;
+    }
+
+    public synchronized boolean completeIfDue(
+            Instant now) {
+
+        if ((status == EventStatus.PUBLISHED
+                || status == EventStatus.REGISTRATION_CLOSED)
+                && !now.isBefore(endsAt)) {
+
+            this.status = EventStatus.COMPLETED;
             return true;
         }
 
