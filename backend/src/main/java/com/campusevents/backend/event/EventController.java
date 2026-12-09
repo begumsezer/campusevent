@@ -104,12 +104,6 @@ public class EventController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{eventId:[0-9]+}/cancel")
-    public ResponseEntity<Void> cancelEvent(@PathVariable long eventId, Authentication authentication) {
-        cancellations.cancelEvent(eventId, getOrganizer(authentication).getId());
-        return ResponseEntity.noContent().build();
-    }
-
     @GetMapping
     public ResponseEntity<List<Event>> getOrganizerEvents(
             Authentication authentication) {

@@ -48,26 +48,6 @@ public class OrganizerCancellationService {
         });
     }
 
-    public void cancelEvent(long eventId, long organizerId) {
-        changes.forEvent(eventId, () -> {
-            Event event = ownedEvent(eventId, organizerId);
-            if (event.getStatus() == EventStatus.CANCELLED) return null;
-            requireCancellable(event, clock.instant());
-
-            var affected = registrations.findByEventId(eventId).stream()
-                    .filter(registration -> registration.isActive()).toList();
-            event.cancel();
-            events.save(event);
-            registrations.updateStatuses(affected.stream()
-                    .map(registration -> registration.withStatus(RegistrationStatus.CANCELLED)).toList());
-
-            affected.stream().map(registration -> registration.studentId()).distinct()
-                    .forEach(studentId -> changes.notifyStudent(studentId, "EVENT_CANCELLATION",
-                            event.getTitle() + " was cancelled."));
-            return null;
-        });
-    }
-
     private Event ownedEvent(long eventId, long organizerId) {
         Event event = events.findById(eventId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Event not found."));

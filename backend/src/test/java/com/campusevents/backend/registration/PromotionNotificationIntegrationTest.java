@@ -25,6 +25,7 @@ import com.campusevents.backend.auth.Role;
 import com.campusevents.backend.auth.User;
 import com.campusevents.backend.auth.UserRepository;
 import com.campusevents.backend.event.EventService;
+import com.campusevents.backend.event.EventManagementService;
 import com.campusevents.backend.notification.NotificationOutbox;
 import com.campusevents.registration.Registration;
 import com.campusevents.registration.RegistrationRepository;
@@ -41,7 +42,7 @@ class PromotionNotificationIntegrationTest {
     @Autowired RegistrationService service;
     @Autowired RegistrationTransactions transactions;
     @Autowired NotificationOutbox outbox;
-    @Autowired OrganizerCancellationService cancellations;
+    @Autowired EventManagementService cancellations;
     @Autowired JwtService jwt;
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
@@ -115,12 +116,12 @@ class PromotionNotificationIntegrationTest {
         for (int attempt = 0; attempt < 2; attempt++) {
             mvc.perform(post("/api/organizer/events/{id}/cancel", eventId)
                             .header("Authorization", bearer(fixture.organizer())))
-                    .andExpect(status().isNoContent());
+                    .andExpect(status().isOk());
         }
         assertThat(events.findById(eventId).status().name()).isEqualTo("CANCELLED");
         assertThat(registrations.findByEventId(eventId)).allMatch(r -> r.status() == RegistrationStatus.CANCELLED);
-        assertNotification(fixture.other(), "EVENT_CANCELLATION");
-        assertNotification(fixture.recipient(), "EVENT_CANCELLATION");
+        assertNotification(fixture.other(), "EVENT_CANCELLED");
+        assertNotification(fixture.recipient(), "EVENT_CANCELLED");
     }
 
     @Test
