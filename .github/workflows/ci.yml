@@ -7,6 +7,13 @@ permissions:
   contents: read
 
 jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan the current tree for secrets
+        run: docker run --rm -v "${{ github.workspace }}:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 detect --no-git --source=/repo --config=/repo/.gitleaks.toml --redact
+
   backend:
     runs-on: ubuntu-latest
     services:
@@ -40,6 +47,10 @@ jobs:
           path: |
             backend/target/surefire-reports
             backend/target/site/jacoco
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target/backend-0.0.1-SNAPSHOT.jar
 
   frontend:
     runs-on: ubuntu-latest
@@ -52,3 +63,39 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  package:
+    needs: [secrets, backend, frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target
+      - name: Build the test image
+        run: docker build -t campusevent:test .
+      - name: Publish the image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag campusevent:test "ghcr.io/${{ github.repository }}:${{ github.sha }}"
+          docker tag campusevent:test "ghcr.io/${{ github.repository }}:latest"
+          docker push "ghcr.io/${{ github.repository }}:${{ github.sha }}"
+          docker push "ghcr.io/${{ github.repository }}:latest"
+      - name: Deploy to the test environment and check health
+        run: |
+          docker compose -f docker-compose.test.yml up -d
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+              docker compose -f docker-compose.test.yml down
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose -f docker-compose.test.yml logs
+          docker compose -f docker-compose.test.yml down
+          exit 1

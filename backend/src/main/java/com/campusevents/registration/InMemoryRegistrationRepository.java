@@ -7,12 +7,15 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 /**
- * Thread-safe in-memory registration store. Replace with the JPA repository once the database layer exists.
+ * Thread-safe in-memory registration store used when the postgres profile is off.
+ * The postgres profile uses {@code PostgresRegistrationRepository} instead.
  */
 @Repository
+@Profile("!postgres")
 public class InMemoryRegistrationRepository implements RegistrationRepository {
 
     private final Map<Long, Registration> registrations = new ConcurrentHashMap<>();

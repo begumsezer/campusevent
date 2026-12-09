@@ -7,6 +7,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -15,7 +16,9 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
+import com.campusevents.backend.event.Event;
 import com.campusevents.backend.event.EventLookup;
+import com.campusevents.backend.event.EventRepository;
 import com.campusevents.backend.event.EventSnapshot;
 import com.campusevents.backend.event.EventStatus;
 import com.campusevents.registration.DuplicateRegistrationException;
@@ -96,6 +99,44 @@ class RegistrationServiceTest {
 		assertThat(result.registration().joinedAt()).isEqualTo(CLOCK.instant());
 		assertThat(result.remainingSeats()).isZero();
 		assertThat(confirmedCount(registrations)).isEqualTo(2);
+	}
+
+	@Test
+	void attendedRegistrationStillOccupiesItsSeat() {
+		EventSnapshot event = publishedEvent(1);
+		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
+		registrations.save(Registration.newRegistration(
+				EVENT_ID, STUDENT_ID, RegistrationStatus.ATTENDED, CLOCK.instant().minusSeconds(60)));
+		RegistrationService service = serviceFor(event, registrations);
+
+		assertThatThrownBy(() -> service.register(EVENT_ID, OTHER_STUDENT_ID))
+				.isInstanceOf(WaitlistFullException.class);
+		assertThat(registrations.findByEventId(EVENT_ID)).hasSize(1);
+	}
+
+	@Test
+	void rejectsAnotherRegistrationAfterAttendanceWasRecorded() {
+		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
+		registrations.save(Registration.newRegistration(
+				EVENT_ID, STUDENT_ID, RegistrationStatus.NO_SHOW, CLOCK.instant().minusSeconds(60)));
+		RegistrationService service = serviceFor(publishedOpenEvent(), registrations);
+
+		assertThatThrownBy(() -> service.register(EVENT_ID, STUDENT_ID))
+				.isInstanceOf(DuplicateRegistrationException.class);
+		assertThat(registrations.findByEventId(EVENT_ID)).hasSize(1);
+	}
+
+	@Test
+	void rejectsRegistrationWhenTheEventIsCancelled() {
+		EventSnapshot event = new EventSnapshot(
+				EVENT_ID, 2, EventStatus.CANCELLED,
+				Instant.parse("2026-12-01T09:00:00Z"), Instant.parse("2026-12-01T18:00:00Z"));
+		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
+		RegistrationService service = serviceFor(event, registrations);
+
+		assertThatThrownBy(() -> service.register(EVENT_ID, STUDENT_ID))
+				.isInstanceOf(RegistrationClosedException.class);
+		assertThat(registrations.findByEventId(EVENT_ID)).isEmpty();
 	}
 
 	@Test
@@ -241,7 +282,31 @@ class RegistrationServiceTest {
 
 	private static RegistrationService serviceFor(EventSnapshot event, RegistrationRepository registrations, Clock clock) {
 		return new RegistrationService(clock, new FixedEventLookup(event), registrations,
-				new WaitlistService(registrations, clock));
+				new WaitlistService(registrations, clock), unlockedEvents());
+	}
+
+	private static EventRepository unlockedEvents() {
+		return new EventRepository() {
+			@Override
+			public Event save(Event event) {
+				throw new UnsupportedOperationException();
+			}
+
+			@Override
+			public Optional<Event> findById(Long id) {
+				return Optional.empty();
+			}
+
+			@Override
+			public List<Event> findAll() {
+				return List.of();
+			}
+
+			@Override
+			public List<Event> findByOrganizerId(Long organizerId) {
+				return List.of();
+			}
+		};
 	}
 
 	private static final class FixedEventLookup implements EventLookup {

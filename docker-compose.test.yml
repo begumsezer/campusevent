@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: campusevents
+      POSTGRES_USER: campus
+      POSTGRES_PASSWORD: campus_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus -d campusevents"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: campusevent:test
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://db:5432/campusevents
+      DB_USER: campus
+      DB_PASSWORD: campus_test
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
