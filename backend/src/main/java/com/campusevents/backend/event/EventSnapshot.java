@@ -7,5 +7,7 @@ public record EventSnapshot(
 		int capacity,
 		EventStatus status,
 		Instant registrationOpensAt,
-		Instant registrationClosesAt) {
+		Instant registrationClosesAt,
+		Instant cancellationDeadline,
+		Instant startsAt) {
 }

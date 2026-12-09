@@ -18,4 +18,5 @@ public interface EventRepository {
     List<Event> findAll();
 
     List<Event> findByOrganizerId(Long organizerId);
+
 }

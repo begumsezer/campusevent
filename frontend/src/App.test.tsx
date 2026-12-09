@@ -59,3 +59,68 @@ test.each([
     headers: new Headers({ Authorization: 'Bearer student-token' }),
   }));
 });
+
+test('displays the authenticated student registrations and queue position', async () => {
+  sessionStorage.setItem('campusevent.studentToken', 'student-token');
+  const fetchApi = vi.fn(async () => Response.json([
+    { id: 1, eventId: 4, eventTitle: 'Workshop', status: 'CONFIRMED', waitlistPosition: null },
+    { id: 2, eventId: 5, eventTitle: 'Concert', status: 'WAITLISTED', waitlistPosition: 2 },
+    { id: 3, eventId: 6, eventTitle: 'Seminar', status: 'CANCELLED', waitlistPosition: null },
+  ]));
+  vi.stubGlobal('fetch', fetchApi);
+  window.history.replaceState({}, '', '/registrations');
+  render(<App />);
+
+  expect(await screen.findByText('CONFIRMED')).toBeTruthy();
+  expect(screen.getByText('WAITLISTED')).toBeTruthy();
+  expect(screen.getByText('#2')).toBeTruthy();
+  expect(screen.getByText('CANCELLED')).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledWith('/api/student/registrations', expect.objectContaining({
+    headers: new Headers({ Authorization: 'Bearer student-token' }),
+  }));
+});
+
+test.each([
+  { status: 'WAITLISTED', button: 'Leave waiting list', suffix: '/waitlist' },
+  { status: 'CONFIRMED', button: 'Cancel registration', suffix: '' },
+])('cancels an eligible $status registration and reloads history', async ({ status, button, suffix }) => {
+  sessionStorage.setItem('campusevent.studentToken', 'student-token');
+  let withdrawn = false;
+  const fetchApi = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === `/api/student/registrations/2${suffix}` && options?.method === 'DELETE') {
+      withdrawn = true;
+      return new Response(null, { status: 204 });
+    }
+    return Response.json([{
+      id: 2, eventId: 5, eventTitle: 'Concert',
+      status: withdrawn ? 'CANCELLED' : status,
+      waitlistPosition: !withdrawn && status === 'WAITLISTED' ? 2 : null,
+      canWithdraw: !withdrawn && status === 'WAITLISTED',
+      canCancel: !withdrawn && status === 'CONFIRMED',
+    }]);
+  });
+  vi.stubGlobal('fetch', fetchApi);
+  window.history.replaceState({}, '', '/registrations');
+  render(<App />);
+
+  fireEvent.click(await screen.findByRole('button', { name: button }));
+  expect(await screen.findByText('CANCELLED')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: button })).toBeNull();
+  expect(fetchApi).toHaveBeenCalledTimes(3);
+});
+
+test('shows the signed-in student notifications from the protected API', async () => {
+  sessionStorage.setItem('campusevent.studentToken', 'student-token');
+  const fetchApi = vi.fn(async () => Response.json([{
+    id: 6, type: 'WAITLIST_PROMOTION', message: 'Your registration is confirmed.',
+    createdAt: '2026-12-08T10:00:00Z', read: false,
+  }]));
+  vi.stubGlobal('fetch', fetchApi);
+  window.history.replaceState({}, '', '/notifications');
+  render(<App />);
+
+  expect(await screen.findByText('Your registration is confirmed.')).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledWith('/api/student/notifications', expect.objectContaining({
+    headers: new Headers({ Authorization: 'Bearer student-token' }),
+  }));
+});

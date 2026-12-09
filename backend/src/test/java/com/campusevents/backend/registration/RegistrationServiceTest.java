@@ -35,6 +35,52 @@ class RegistrationServiceTest {
 	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC);
 
 	@Test
+	void cancellingConfirmedPromotesEarliestWaitlistedOnlyOnce() {
+		var registrations = new InMemoryRegistrationRepository();
+		var service = serviceFor(publishedOpenEvent(), registrations);
+		Instant now = CLOCK.instant();
+		var confirmed = registrations.save(Registration.newRegistration(EVENT_ID, STUDENT_ID, RegistrationStatus.CONFIRMED, now));
+		var earliest = registrations.save(Registration.newRegistration(EVENT_ID, OTHER_STUDENT_ID, RegistrationStatus.WAITLISTED, now));
+		var later = registrations.save(Registration.newRegistration(EVENT_ID, 4L, RegistrationStatus.WAITLISTED, now));
+
+		service.cancel(confirmed.id(), STUDENT_ID, RegistrationStatus.CONFIRMED);
+		service.cancel(confirmed.id(), STUDENT_ID, RegistrationStatus.CONFIRMED);
+
+		assertThat(registrations.findById(confirmed.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CANCELLED);
+		assertThat(registrations.findById(earliest.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CONFIRMED);
+		assertThat(registrations.findById(later.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.WAITLISTED);
+		assertThat(new WaitlistService(registrations, CLOCK).getMyRegistration(EVENT_ID, 4L).waitlistPosition()).isEqualTo(1);
+	}
+
+	@Test
+	void cancellationAtPromotionCutoffLeavesWaitlistedStudentsInQueue() {
+		var registrations = new InMemoryRegistrationRepository();
+		Instant now = CLOCK.instant();
+		var event = new EventSnapshot(EVENT_ID, 1, EventStatus.REGISTRATION_CLOSED,
+				now.minusSeconds(3600), now.minusSeconds(600), now.plusSeconds(3600), now.plusSeconds(7200));
+		var confirmed = registrations.save(Registration.newRegistration(EVENT_ID, STUDENT_ID, RegistrationStatus.CONFIRMED, now));
+		var waiting = registrations.save(Registration.newRegistration(EVENT_ID, OTHER_STUDENT_ID, RegistrationStatus.WAITLISTED, now));
+
+		serviceFor(event, registrations).cancel(confirmed.id(), STUDENT_ID, RegistrationStatus.CONFIRMED);
+
+		assertThat(registrations.findById(confirmed.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CANCELLED);
+		assertThat(registrations.findById(waiting.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.WAITLISTED);
+	}
+
+	@Test
+	void rejectsCancellationAtTheDeadlineWithoutMutatingRegistration() {
+		var registrations = new InMemoryRegistrationRepository();
+		Instant now = CLOCK.instant();
+		var event = new EventSnapshot(EVENT_ID, 1, EventStatus.PUBLISHED,
+				now.minusSeconds(3600), now.plusSeconds(600), now, now.plusSeconds(10800));
+		var confirmed = registrations.save(Registration.newRegistration(EVENT_ID, STUDENT_ID, RegistrationStatus.CONFIRMED, now));
+		assertThatThrownBy(() -> serviceFor(event, registrations).cancel(confirmed.id(), STUDENT_ID, RegistrationStatus.CONFIRMED))
+				.isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class,
+						error -> assertThat(error.getStatusCode().value()).isEqualTo(422));
+		assertThat(registrations.findById(confirmed.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CONFIRMED);
+	}
+
+	@Test
 	void registersConfirmedWhenEventIsPublishedOpenAndHasCapacity() {
 		RegistrationResult result = serviceFor(publishedOpenEvent(), new InMemoryRegistrationRepository())
 				.register(EVENT_ID, STUDENT_ID);
@@ -149,7 +195,8 @@ class RegistrationServiceTest {
 				2,
 				EventStatus.DRAFT,
 				Instant.parse("2026-12-01T09:00:00Z"),
-				Instant.parse("2026-12-01T18:00:00Z"));
+				Instant.parse("2026-12-01T18:00:00Z"), Instant.parse("2026-12-01T18:00:00Z"),
+				Instant.parse("2026-12-02T10:00:00Z"));
 		InMemoryRegistrationRepository registrations = new InMemoryRegistrationRepository();
 		RegistrationService service = serviceFor(event, registrations);
 
@@ -232,7 +279,7 @@ class RegistrationServiceTest {
 	}
 
 	private static EventSnapshot publishedEvent(Instant opensAt, Instant closesAt, int capacity) {
-		return new EventSnapshot(EVENT_ID, capacity, EventStatus.PUBLISHED, opensAt, closesAt);
+		return new EventSnapshot(EVENT_ID, capacity, EventStatus.PUBLISHED, opensAt, closesAt, closesAt, closesAt.plusSeconds(7200));
 	}
 
 	private static RegistrationService serviceFor(EventSnapshot event, RegistrationRepository registrations) {

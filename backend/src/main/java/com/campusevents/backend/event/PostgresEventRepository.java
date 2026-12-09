@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-@Profile("postgres")
+@Profile({"postgres", "b17-db"})
 public class PostgresEventRepository
         implements EventRepository {
 
