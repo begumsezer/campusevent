@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.util.List;
 import java.util.OptionalInt;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.campusevents.registration.DuplicateRegistrationException;
@@ -24,10 +26,26 @@ public class WaitlistService {
 
     private final RegistrationRepository repository;
     private final Clock clock;
+    private final int waitlistPercentOfCapacity;
 
+    /** Unit tests keep the approved 50% limit. */
     public WaitlistService(RegistrationRepository repository, Clock clock) {
+        this(repository, clock, WaitlistPolicy.WAITLIST_PERCENT_OF_CAPACITY);
+    }
+
+    /**
+     * @param waitlistPercentOfCapacity NFR-1 can raise this above 50 so a capacity-50 event can hold 150 waitlisted
+     *                                  registrations. Production stays at {@link WaitlistPolicy#WAITLIST_PERCENT_OF_CAPACITY}.
+     */
+    @Autowired
+    public WaitlistService(RegistrationRepository repository, Clock clock,
+            @Value("${campusevents.waitlist.percent-of-capacity:50}") int waitlistPercentOfCapacity) {
         this.repository = repository;
         this.clock = clock;
+        if (waitlistPercentOfCapacity < 0) {
+            throw new IllegalArgumentException("Waitlist percent cannot be negative.");
+        }
+        this.waitlistPercentOfCapacity = waitlistPercentOfCapacity;
     }
 
     /**
@@ -38,19 +56,20 @@ public class WaitlistService {
      *
      * @throws DuplicateRegistrationException the student already has a CONFIRMED or WAITLISTED registration
      * @throws EventNotFullException          a CONFIRMED seat is still free
-     * @throws WaitlistFullException          the waiting list already holds 50% of capacity
+     * @throws WaitlistFullException          the waiting list already holds its configured share of capacity (50% unless a test overrides it)
      */
     public synchronized Registration joinWaitlist(long eventId, int capacity, long studentId) {
         List<Registration> registrations = repository.findByEventId(eventId);
 
-        boolean hasActive = registrations.stream().anyMatch(r -> r.studentId() == studentId && r.isActive());
+        boolean hasActive = registrations.stream()
+                .anyMatch(r -> r.studentId() == studentId && r.status() != RegistrationStatus.CANCELLED);
         if (hasActive) {
             throw new DuplicateRegistrationException(eventId, studentId);
         }
-        if (WaitlistPolicy.countByStatus(registrations, RegistrationStatus.CONFIRMED) < capacity) {
+        if (WaitlistPolicy.occupiedCount(registrations) < capacity) {
             throw new EventNotFullException(eventId);
         }
-        int limit = WaitlistPolicy.maxWaitlistSize(capacity);
+        int limit = capacity * waitlistPercentOfCapacity / 100;
         if (WaitlistPolicy.countByStatus(registrations, RegistrationStatus.WAITLISTED) >= limit) {
             throw new WaitlistFullException(eventId, limit);
         }

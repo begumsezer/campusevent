@@ -54,4 +54,15 @@ public final class WaitlistPolicy {
     public static long countByStatus(Collection<Registration> registrationsOfEvent, RegistrationStatus status) {
         return registrationsOfEvent.stream().filter(r -> r.status() == status).count();
     }
+
+    /** A seat stays taken after attendance is recorded. CANCELLED and WAITLISTED do not take one. */
+    public static boolean occupiesSeat(RegistrationStatus status) {
+        return status == RegistrationStatus.CONFIRMED
+                || status == RegistrationStatus.ATTENDED
+                || status == RegistrationStatus.NO_SHOW;
+    }
+
+    public static long occupiedCount(Collection<Registration> registrationsOfEvent) {
+        return registrationsOfEvent.stream().filter(r -> occupiesSeat(r.status())).count();
+    }
 }
