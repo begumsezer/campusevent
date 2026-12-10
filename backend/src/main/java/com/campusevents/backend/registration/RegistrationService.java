@@ -75,22 +75,30 @@ public class RegistrationService {
 			}
 			EventSnapshot event = events.findById(current.eventId());
 			Instant now = clock.instant();
+			Instant deadline = cancellationDeadlineFor(event, expectedStatus);
 			if (current.status() != expectedStatus
-					|| !StudentCancellationPolicy.isAllowed(event.status(), event.cancellationDeadline(), now)) {
+					|| !StudentCancellationPolicy.isAllowed(event.status(), deadline, now)) {
 				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
 						"This registration can no longer be cancelled.");
 			}
 
-			cancelAndPromote(current, event.startsAt(), now);
+			cancelAndPromote(current, event.capacity(), event.startsAt(), now);
 			return null;
 		});
 	}
 
 	void cancelAndPromote(Registration current, Instant startsAt, Instant now) {
+		EventSnapshot event = events.findById(current.eventId());
+		cancelAndPromote(current, event.capacity(), startsAt, now);
+	}
+
+	void cancelAndPromote(Registration current, int capacity, Instant startsAt, Instant now) {
 		Registration cancelled = current.withStatus(RegistrationStatus.CANCELLED);
-		if (current.status() == RegistrationStatus.CONFIRMED && now.isBefore(startsAt.minus(PROMOTION_CUTOFF))) {
-			var queue = WaitlistPolicy.queue(registrations.findByEventId(current.eventId()));
-			if (!queue.isEmpty()) {
+		if (isEligibleForPromotion(current, startsAt, now)) {
+			List<Registration> eventRegistrations = registrations.findByEventId(current.eventId());
+			long remainingOccupied = WaitlistPolicy.occupiedCount(eventRegistrations) - 1;
+			var queue = WaitlistPolicy.queue(eventRegistrations);
+			if (remainingOccupied < capacity && !queue.isEmpty()) {
 				Registration promoted = queue.getFirst().withStatus(RegistrationStatus.CONFIRMED);
 				registrations.updateStatuses(List.of(cancelled, promoted));
 				notifyStudent(promoted.studentId(), "WAITLIST_PROMOTION",
@@ -99,6 +107,17 @@ public class RegistrationService {
 			}
 		}
 		registrations.save(cancelled);
+	}
+
+	private Instant cancellationDeadlineFor(EventSnapshot event, RegistrationStatus expectedStatus) {
+		return expectedStatus == RegistrationStatus.WAITLISTED
+				? event.startsAt()
+				: event.cancellationDeadline();
+	}
+
+	private boolean isEligibleForPromotion(Registration current, Instant startsAt, Instant now) {
+		return current.status() == RegistrationStatus.CONFIRMED
+				&& now.isBefore(startsAt.minus(PROMOTION_CUTOFF));
 	}
 
 	void notifyStudent(long studentId, String type, String message) {

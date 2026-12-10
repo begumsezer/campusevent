@@ -56,6 +56,66 @@ class RegistrationServiceTest {
 	}
 
 	@Test
+	void doesNotPromoteWhenConfirmedCountWouldExceedEventCapacity() {
+		var registrations = new InMemoryRegistrationRepository();
+		Instant now = CLOCK.instant();
+		var event = new EventSnapshot(EVENT_ID, 1, EventStatus.PUBLISHED,
+				now.minusSeconds(3600), now.plusSeconds(3600), now.plusSeconds(3600), now.plusSeconds(14400));
+		var firstConfirmed = registrations.save(Registration.newRegistration(EVENT_ID, STUDENT_ID, RegistrationStatus.CONFIRMED, now));
+		registrations.save(Registration.newRegistration(EVENT_ID, 4L, RegistrationStatus.CONFIRMED, now));
+		var waiting = registrations.save(Registration.newRegistration(EVENT_ID, OTHER_STUDENT_ID, RegistrationStatus.WAITLISTED, now));
+
+		serviceFor(event, registrations).cancel(firstConfirmed.id(), STUDENT_ID, RegistrationStatus.CONFIRMED);
+
+		assertThat(registrations.findById(firstConfirmed.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CANCELLED);
+		assertThat(registrations.findById(waiting.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.WAITLISTED);
+		assertThat(confirmedCount(registrations)).isEqualTo(1);
+	}
+
+	@Test
+	void allowsStudentToLeaveWaitlistAfterCancellationDeadlineButBeforeEventStarts() {
+		var registrations = new InMemoryRegistrationRepository();
+		Instant now = CLOCK.instant();
+		var event = new EventSnapshot(EVENT_ID, 1, EventStatus.PUBLISHED,
+				now.minusSeconds(7200), now.minusSeconds(3600), now.minusSeconds(60), now.plusSeconds(3600));
+		registrations.save(Registration.newRegistration(EVENT_ID, STUDENT_ID, RegistrationStatus.CONFIRMED, now.minusSeconds(3600)));
+		var waiting = registrations.save(Registration.newRegistration(EVENT_ID, OTHER_STUDENT_ID, RegistrationStatus.WAITLISTED, now.minusSeconds(1800)));
+
+		serviceFor(event, registrations).cancel(waiting.id(), OTHER_STUDENT_ID, RegistrationStatus.WAITLISTED);
+
+		assertThat(registrations.findById(waiting.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CANCELLED);
+		assertThat(confirmedCount(registrations)).isEqualTo(1);
+	}
+
+	@Test
+	void promotesEarliestWaitlistedOneSecondBeforePromotionCutoff() {
+		var registrations = new InMemoryRegistrationRepository();
+		Instant now = CLOCK.instant();
+		var event = new EventSnapshot(EVENT_ID, 1, EventStatus.PUBLISHED,
+				now.minusSeconds(3600), now.plusSeconds(3600), now.plusSeconds(3600), now.plusSeconds(7201));
+		var confirmed = registrations.save(Registration.newRegistration(EVENT_ID, STUDENT_ID, RegistrationStatus.CONFIRMED, now));
+		var waiting = registrations.save(Registration.newRegistration(EVENT_ID, OTHER_STUDENT_ID, RegistrationStatus.WAITLISTED, now));
+
+		serviceFor(event, registrations).cancel(confirmed.id(), STUDENT_ID, RegistrationStatus.CONFIRMED);
+
+		assertThat(registrations.findById(confirmed.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CANCELLED);
+		assertThat(registrations.findById(waiting.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CONFIRMED);
+	}
+
+	@Test
+	void leavesSeatAvailableWhenWaitlistIsEmpty() {
+		var registrations = new InMemoryRegistrationRepository();
+		var service = serviceFor(publishedOpenEvent(), registrations);
+		var confirmed = registrations.save(Registration.newRegistration(EVENT_ID, STUDENT_ID, RegistrationStatus.CONFIRMED, CLOCK.instant()));
+
+		service.cancel(confirmed.id(), STUDENT_ID, RegistrationStatus.CONFIRMED);
+
+		assertThat(registrations.findById(confirmed.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.CANCELLED);
+		assertThat(confirmedCount(registrations)).isZero();
+	}
+
+
+	@Test
 	void cancellationAtPromotionCutoffLeavesWaitlistedStudentsInQueue() {
 		var registrations = new InMemoryRegistrationRepository();
 		Instant now = CLOCK.instant();
