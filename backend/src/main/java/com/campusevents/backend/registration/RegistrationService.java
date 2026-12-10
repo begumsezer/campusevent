@@ -11,9 +11,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.campusevents.backend.event.EventLookup;
+import com.campusevents.backend.event.EventRepository;
 import com.campusevents.backend.event.EventSnapshot;
 import com.campusevents.backend.event.EventStatus;
 import com.campusevents.backend.notification.NotificationStore;
@@ -33,6 +35,7 @@ public class RegistrationService {
 	private final EventLookup events;
 	private final RegistrationRepository registrations;
 	private final WaitlistService waitlist;
+	private final EventRepository eventRepository;
 	private final ConcurrentHashMap<Long, Object> registrationLocks = new ConcurrentHashMap<>();
 
 	private RegistrationTransactions transactions;
@@ -45,15 +48,22 @@ public class RegistrationService {
 	}
 
 	public RegistrationService(Clock clock, EventLookup events, RegistrationRepository registrations,
-			WaitlistService waitlist) {
+			WaitlistService waitlist, EventRepository eventRepository) {
 		this.clock = clock;
 		this.events = events;
 		this.registrations = registrations;
 		this.waitlist = waitlist;
+		this.eventRepository = eventRepository;
 	}
 
+	@Transactional
 	public RegistrationResult register(Long eventId, Long studentId) {
-		return forEvent(eventId, () -> registerWhileHoldingEventLock(eventId, studentId));
+		// In-memory tests still serialize inside forEvent. PostgreSQL holds the event row with SELECT FOR UPDATE
+		// until this transaction commits, so concurrent registrations cannot pass the capacity check together.
+		return forEvent(eventId, () -> {
+			eventRepository.findByIdForUpdate(eventId);
+			return registerWhileHoldingEventLock(eventId, studentId);
+		});
 	}
 
 	public void cancel(long registrationId, long studentId, RegistrationStatus expectedStatus) {
@@ -114,15 +124,15 @@ public class RegistrationService {
 		EventSnapshot event = events.findById(eventId);
 		rejectIfOutsideRegistrationWindow(event);
 		rejectIfAlreadyRegistered(eventId, studentId);
-		long confirmed = WaitlistPolicy.countByStatus(registrations.findByEventId(eventId), RegistrationStatus.CONFIRMED);
-		if (confirmed >= event.capacity()) {
+		long occupied = WaitlistPolicy.occupiedCount(registrations.findByEventId(eventId));
+		if (occupied >= event.capacity()) {
 			// B10 owns the waiting list. A full event joins it instead of creating another CONFIRMED registration.
 			Registration waitlisted = waitlist.joinWaitlist(eventId, event.capacity(), studentId);
 			return new RegistrationResult(waitlisted, 0);
 		}
 		Registration registration = registrations.save(Registration.newRegistration(
 				eventId, studentId, RegistrationStatus.CONFIRMED, clock.instant()));
-		int remainingSeats = event.capacity() - (int) confirmed - 1;
+		int remainingSeats = event.capacity() - (int) occupied - 1;
 		return new RegistrationResult(registration, remainingSeats);
 	}
 
@@ -137,7 +147,8 @@ public class RegistrationService {
 
 	private void rejectIfAlreadyRegistered(Long eventId, Long studentId) {
 		boolean alreadyActive = registrations.findByEventId(eventId).stream()
-				.anyMatch(registration -> registration.studentId() == studentId && registration.isActive());
+				.anyMatch(registration -> registration.studentId() == studentId
+						&& registration.status() != RegistrationStatus.CANCELLED);
 		if (alreadyActive) {
 			throw new DuplicateRegistrationException(eventId, studentId);
 		}

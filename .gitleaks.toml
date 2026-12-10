@@ -1,0 +1,11 @@
+title = "Campus Event secret scan"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic development seed and the documented local JWT placeholder"
+paths = [
+  '''R__seed_dev_data.sql''',
+  '''JwtService.java''',
+]
