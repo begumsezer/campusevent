@@ -146,7 +146,7 @@ class RegistrationCancellationServiceTest {
                 EventService eventService = new EventService(eventRepo);
                 InMemoryRegistrationRepository regRepo = new InMemoryRegistrationRepository();
                 WaitlistService waitlistService = new WaitlistService(regRepo, clock);
-                RegistrationService regService = new RegistrationService(clock, eventService, regRepo, waitlistService);
+                RegistrationService regService = new RegistrationService(clock, eventService, regRepo, waitlistService, eventRepo);
                 OrganizerCancellationService orgCancel = new OrganizerCancellationService(eventRepo, regRepo, regService, clock);
 
                 Event event = eventService.createEvent(
