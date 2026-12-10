@@ -8,8 +8,15 @@ final class StudentCancellationPolicy {
     private StudentCancellationPolicy() {
     }
 
+    static boolean isCancellableEventStatus(EventStatus event) {
+        return event == EventStatus.PUBLISHED || event == EventStatus.REGISTRATION_CLOSED;
+    }
+
     static boolean isAllowed(EventStatus event, Instant deadline, Instant now) {
-        return (event == EventStatus.PUBLISHED || event == EventStatus.REGISTRATION_CLOSED)
-                && now.isBefore(deadline);
+        return isCancellableEventStatus(event) && now.isBefore(deadline);
+    }
+
+    static boolean isWaitlistWithdrawalAllowed(EventStatus event, Instant startsAt, Instant now) {
+        return isCancellableEventStatus(event) && now.isBefore(startsAt);
     }
 }
