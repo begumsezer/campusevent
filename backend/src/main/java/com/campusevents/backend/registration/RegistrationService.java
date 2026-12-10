@@ -67,24 +67,37 @@ public class RegistrationService {
 	}
 
 	public void cancel(long registrationId, long studentId, RegistrationStatus expectedStatus) {
-		Registration registration = findOwnedRegistration(registrationId, studentId);
-		forEvent(registration.eventId(), () -> {
-			Registration current = findOwnedRegistration(registrationId, studentId);
-			if (current.status() == RegistrationStatus.CANCELLED) {
-				return null;
-			}
-			EventSnapshot event = events.findById(current.eventId());
-			Instant now = clock.instant();
-			if (current.status() != expectedStatus
-					|| !StudentCancellationPolicy.isAllowed(event.status(), event.cancellationDeadline(), now)) {
-				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
-						"This registration can no longer be cancelled.");
-			}
+                Registration registration = findOwnedRegistration(registrationId, studentId);
+                forEvent(registration.eventId(), () -> {
+                        Registration current = findOwnedRegistration(registrationId, studentId);
+                        if (current.status() == RegistrationStatus.CANCELLED) {
+                                return null;
+                        }
+                        if (current.status() != expectedStatus) {
+                                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                                                "This registration can no longer be cancelled.");
+                        }
+                        EventSnapshot event = events.findById(current.eventId());
+                        Instant now = clock.instant();
+                        if (!StudentCancellationPolicy.isCancellableEventStatus(event.status())) {
+                                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                                                "This registration can no longer be cancelled.");
+                        }
+                        if (expectedStatus == RegistrationStatus.CONFIRMED
+                                        && !now.isBefore(event.cancellationDeadline())) {
+                                throw new CancellationDeadlinePassedException();
+                        }
+                        if (expectedStatus == RegistrationStatus.WAITLISTED
+                                        && !StudentCancellationPolicy.isWaitlistWithdrawalAllowed(
+                                                        event.status(), event.startsAt(), now)) {
+                                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                                                "Cannot leave the waiting list after the event has started.");
+                        }
 
-			cancelAndPromote(current, event.startsAt(), now);
-			return null;
-		});
-	}
+                        cancelAndPromote(current, event.startsAt(), now);
+                        return null;
+                });
+        }
 
 	void cancelAndPromote(Registration current, Instant startsAt, Instant now) {
 		Registration cancelled = current.withStatus(RegistrationStatus.CANCELLED);
