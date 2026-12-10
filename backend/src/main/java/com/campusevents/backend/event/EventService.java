@@ -1,12 +1,12 @@
-
-
 package com.campusevents.backend.event;
 
-import org.springframework.stereotype.Service;
+import com.campusevents.backend.audit.AuditLogService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -16,9 +16,15 @@ import java.util.Objects;
 public class EventService implements EventLookup {
 
     private final EventRepository eventRepository;
+    private AuditLogService auditLogService;
 
     public EventService(EventRepository eventRepository) {
         this.eventRepository = eventRepository;
+    }
+
+    @Autowired(required = false)
+    void setAuditLogService(AuditLogService auditLogService) {
+        this.auditLogService = auditLogService;
     }
 
     @Transactional
@@ -58,7 +64,18 @@ public class EventService implements EventLookup {
                 cancellationDeadline
         );
 
-        return eventRepository.save(event);
+        Event saved = eventRepository.save(event);
+        if (auditLogService != null) {
+            auditLogService.record(
+                    organizerId,
+                    "EVENT_CREATED",
+                    "EVENT",
+                    saved.getId(),
+                    null,
+                    "STATUS:" + saved.getStatus() + ",CAPACITY:" + saved.getCapacity()
+            );
+        }
+        return saved;
     }
 
     @Transactional
@@ -72,6 +89,8 @@ public class EventService implements EventLookup {
                 organizerId
         );
 
+        String oldState = "TITLE:" + event.getTitle() + ",CAPACITY:" + event.getCapacity();
+
         event.update(
                 request.title(),
                 request.description(),
@@ -83,7 +102,18 @@ public class EventService implements EventLookup {
                 request.cancellationDeadline()
         );
 
-        return eventRepository.save(event);
+        Event saved = eventRepository.save(event);
+        if (auditLogService != null) {
+            auditLogService.record(
+                    organizerId,
+                    "EVENT_UPDATED",
+                    "EVENT",
+                    saved.getId(),
+                    oldState,
+                    "TITLE:" + saved.getTitle() + ",CAPACITY:" + saved.getCapacity()
+            );
+        }
+        return saved;
     }
 
     @Transactional
@@ -97,9 +127,23 @@ public class EventService implements EventLookup {
                 organizerId
         );
 
+        EventStatus previous = event.getStatus();
+
         event.publish(now);
 
-        return eventRepository.save(event);
+        Event saved = eventRepository.save(event);
+        if (auditLogService != null) {
+            auditLogService.record(
+                    organizerId,
+                    "EVENT_PUBLISHED",
+                    "EVENT",
+                    saved.getId(),
+                    previous.name(),
+                    saved.getStatus().name(),
+                    now
+            );
+        }
+        return saved;
     }
 
     @Transactional(readOnly = true)

@@ -1,11 +1,10 @@
-
 package com.campusevents.backend.event;
 
+import com.campusevents.backend.audit.AuditLogService;
 import com.campusevents.backend.notification.NotificationStore;
-import org.springframework.beans.factory.ObjectProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -25,7 +24,7 @@ public class EventManagementEffectsConfiguration {
 
     @Bean
     @Profile("!postgres & !b17-db")
-    public EventManagementEffects developmentEventManagementEffects() {
+    public EventManagementEffects developmentEventManagementEffects(AuditLogService auditLogService) {
 
         return new EventManagementEffects() {
 
@@ -43,6 +42,16 @@ public class EventManagementEffectsConfiguration {
                                 + "entityId={}, oldState={}, "
                                 + "newState={}, timestamp={}",
                         actorId,
+                        entityType,
+                        entityId,
+                        oldState,
+                        newState,
+                        timestamp
+                );
+
+                auditLogService.record(
+                        actorId,
+                        resolveActionType(newState),
                         entityType,
                         entityId,
                         oldState,
@@ -74,7 +83,9 @@ public class EventManagementEffectsConfiguration {
     @Bean
     @Profile({"postgres", "b17-db"})
     public EventManagementEffects postgresEventManagementEffects(
-            JdbcTemplate jdbcTemplate, ObjectProvider<NotificationStore> notificationStores) {
+            JdbcTemplate jdbcTemplate,
+            ObjectProvider<NotificationStore> notificationStores,
+            AuditLogService auditLogService) {
 
         return new EventManagementEffects() {
 
@@ -89,24 +100,14 @@ public class EventManagementEffectsConfiguration {
 
                 requireTransaction();
 
-                jdbcTemplate.update(
-                        """
-                        INSERT INTO audit_entries (
-                            actor_id,
-                            entity_type,
-                            entity_id,
-                            old_state,
-                            new_state,
-                            timestamp
-                        )
-                        VALUES (?, ?, ?, ?, ?, ?)
-                        """,
+                auditLogService.record(
                         actorId,
+                        resolveActionType(newState),
                         entityType,
                         entityId,
                         oldState,
                         newState,
-                        timestamp.atOffset(ZoneOffset.UTC)
+                        timestamp
                 );
             }
 
@@ -160,5 +161,15 @@ public class EventManagementEffectsConfiguration {
                 }
             }
         };
+    }
+
+    private static String resolveActionType(String newState) {
+        if (newState != null && newState.startsWith("CAPACITY:")) {
+            return "EVENT_CAPACITY_CHANGED";
+        }
+        if ("CANCELLED".equals(newState)) {
+            return "EVENT_CANCELLED";
+        }
+        return "EVENT_STATE_CHANGED";
     }
 }
