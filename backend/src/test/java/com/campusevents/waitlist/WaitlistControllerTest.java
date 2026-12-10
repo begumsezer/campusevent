@@ -1,5 +1,6 @@
 package com.campusevents.waitlist;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,9 +15,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 
-import com.campusevents.backend.auth.JwtService;
 import com.campusevents.backend.BackendApplication;
 import com.campusevents.backend.auth.JwtService;
+import com.campusevents.backend.auth.StudentIdentity;
 import com.campusevents.registration.RegistrationNotFoundException;
 import com.campusevents.registration.RegistrationStatus;
 
@@ -35,8 +36,12 @@ class WaitlistControllerTest {
     @MockitoBean
     private JwtService jwtService;
 
+    @MockitoBean
+    private StudentIdentity students;
+
     @Test
     void returnsWaitlistedStatusAndPosition() throws Exception {
+        given(students.requireId(any())).willReturn(42L);
         given(waitlistService.getMyRegistration(1L, 42L))
                 .willReturn(new MyRegistrationView(7L, 1L, RegistrationStatus.WAITLISTED, 3));
 
@@ -52,6 +57,7 @@ class WaitlistControllerTest {
 
     @Test
     void returns404WhenStudentHasNoRegistration() throws Exception {
+        given(students.requireId(any())).willReturn(42L);
         given(waitlistService.getMyRegistration(1L, 42L))
                 .willThrow(new RegistrationNotFoundException(1L, 42L));
 

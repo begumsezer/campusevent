@@ -22,7 +22,7 @@ public class InMemoryRegistrationRepository implements RegistrationRepository {
     private final AtomicLong sequence = new AtomicLong();
 
     @Override
-    public List<Registration> findByEventId(long eventId) {
+    public synchronized List<Registration> findByEventId(long eventId) {
         List<Registration> result = new ArrayList<>();
         for (Registration registration : registrations.values()) {
             if (registration.eventId() == eventId) {
@@ -33,8 +33,27 @@ public class InMemoryRegistrationRepository implements RegistrationRepository {
     }
 
     @Override
-    public Optional<Registration> findById(long id) {
+    public synchronized List<Registration> findByStudentId(long studentId) {
+        return registrations.values().stream()
+                .filter(registration -> registration.studentId() == studentId)
+                .toList();
+    }
+
+    @Override
+    public synchronized Optional<Registration> findById(long id) {
         return Optional.ofNullable(registrations.get(id));
+    }
+
+    @Override
+    public synchronized void updateStatuses(List<Registration> changes) {
+        List<Registration> updates = changes.stream().map(change -> {
+            Registration current = registrations.get(change.id());
+            if (current == null) {
+                throw new IllegalArgumentException("Registration does not exist.");
+            }
+            return current.withStatus(change.status());
+        }).toList();
+        updates.forEach(update -> registrations.put(update.id(), update));
     }
 
     @Override

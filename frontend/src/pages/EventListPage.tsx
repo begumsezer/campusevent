@@ -43,6 +43,7 @@ export default function EventListPage() {
               Events
             </Link>
 
+            <Link to="/registrations">My Registrations</Link>
             <Link to="/login" onClick={signOut}>
               Sign out
             </Link>

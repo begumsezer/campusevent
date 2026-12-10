@@ -5,6 +5,7 @@ package com.campusevents.backend.event;
 import com.campusevents.backend.auth.Role;
 import com.campusevents.backend.auth.User;
 import com.campusevents.backend.auth.UserRepository;
+import com.campusevents.backend.registration.OrganizerCancellationService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,15 +26,18 @@ public class EventController {
     private final EventService eventService;
     private final UserRepository userRepository;
     private final Clock clock;
+    private final OrganizerCancellationService cancellations;
 
     public EventController(
             EventService eventService,
             UserRepository userRepository,
-            Clock clock) {
+            Clock clock,
+            OrganizerCancellationService cancellations) {
 
         this.eventService = eventService;
         this.userRepository = userRepository;
         this.clock = clock;
+        this.cancellations = cancellations;
     }
 
     @PostMapping
@@ -91,6 +95,13 @@ public class EventController {
         );
 
         return ResponseEntity.ok(event);
+    }
+
+    @DeleteMapping("/{eventId:[0-9]+}/registrations/{registrationId:[0-9]+}")
+    public ResponseEntity<Void> cancelRegistration(@PathVariable long eventId, @PathVariable long registrationId,
+            Authentication authentication) {
+        cancellations.cancelRegistration(eventId, getOrganizer(authentication).getId(), registrationId);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping

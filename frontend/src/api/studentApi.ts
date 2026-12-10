@@ -18,7 +18,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       403: 'This action requires a student account.',
       404: 'The requested event or service is unavailable.',
       409: 'This registration conflicts with an existing registration.',
-      422: 'This event could not accept the registration.',
+      503: 'Notifications are temporarily unavailable.',
+      422: 'This action is no longer available. Refresh the page to see your current options.',
     };
     const error = await response.json().catch(() => null) as { code?: string } | null;
     const registrationErrors: Record<string, string> = {
@@ -30,7 +31,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new Error((error?.code && registrationErrors[error.code]) ||
       messages[response.status] || 'The request failed. Please try again.');
   }
-  return response.json() as Promise<T>;
+  return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }
 
 export async function signIn(email: string, password: string) {
@@ -68,4 +69,39 @@ export function registerForEvent(eventId: number) {
     `/api/student/events/${eventId}/registrations`,
     { method: 'POST' },
   );
+}
+
+export interface StudentRegistration {
+  id: number;
+  eventId: number;
+  eventTitle: string | null;
+  startsAt: string | null;
+  status: 'CONFIRMED' | 'WAITLISTED' | 'CANCELLED' | 'ATTENDED' | 'NO_SHOW';
+  waitlistPosition: number | null;
+  canWithdraw: boolean;
+  canCancel: boolean;
+}
+
+export function cancelRegistration(registrationId: number) {
+  return request<void>(`/api/student/registrations/${registrationId}`, { method: 'DELETE' });
+}
+
+export function withdrawFromWaitlist(registrationId: number) {
+  return request<void>(`/api/student/registrations/${registrationId}/waitlist`, { method: 'DELETE' });
+}
+
+export function listStudentRegistrations(signal: AbortSignal) {
+  return request<StudentRegistration[]>('/api/student/registrations', { signal });
+}
+
+export interface StudentNotification {
+  id: number;
+  type: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export function listStudentNotifications(signal: AbortSignal) {
+  return request<StudentNotification[]>('/api/student/notifications', { signal });
 }

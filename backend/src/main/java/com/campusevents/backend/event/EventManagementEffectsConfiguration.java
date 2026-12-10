@@ -1,6 +1,8 @@
 
 package com.campusevents.backend.event;
 
+import com.campusevents.backend.notification.NotificationStore;
+import org.springframework.beans.factory.ObjectProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -22,7 +24,7 @@ public class EventManagementEffectsConfiguration {
             );
 
     @Bean
-    @Profile("!postgres")
+    @Profile("!postgres & !b17-db")
     public EventManagementEffects developmentEventManagementEffects() {
 
         return new EventManagementEffects() {
@@ -70,9 +72,9 @@ public class EventManagementEffectsConfiguration {
     }
 
     @Bean
-    @Profile("postgres")
+    @Profile({"postgres", "b17-db"})
     public EventManagementEffects postgresEventManagementEffects(
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate, ObjectProvider<NotificationStore> notificationStores) {
 
         return new EventManagementEffects() {
 
@@ -121,6 +123,12 @@ public class EventManagementEffectsConfiguration {
                         "Event \"" + eventTitle
                                 + "\" (ID: " + eventId
                                 + ") has been cancelled.";
+
+                NotificationStore notifications = notificationStores.getIfAvailable();
+                if (notifications != null) {
+                    notifications.record(studentId, "EVENT_CANCELLED", message);
+                    return;
+                }
 
                 jdbcTemplate.update(
                         """

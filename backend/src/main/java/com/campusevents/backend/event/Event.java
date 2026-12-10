@@ -33,7 +33,6 @@ public class Event {
             Instant startsAt,
             Instant endsAt,
             Instant cancellationDeadline) {
-
         validateCapacity(capacity);
 
         validateDates(

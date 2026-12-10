@@ -1,16 +1,24 @@
 package com.campusevents.backend.registration;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventRepository;
 import com.campusevents.backend.event.EventSnapshot;
 import com.campusevents.backend.event.EventStatus;
+import com.campusevents.backend.notification.NotificationStore;
 import com.campusevents.registration.DuplicateRegistrationException;
 import com.campusevents.registration.Registration;
 import com.campusevents.registration.RegistrationRepository;
@@ -21,12 +29,23 @@ import com.campusevents.waitlist.WaitlistService;
 @Service
 public class RegistrationService {
 
+	private static final Duration PROMOTION_CUTOFF = Duration.ofHours(2);
+
 	private final Clock clock;
 	private final EventLookup events;
 	private final RegistrationRepository registrations;
 	private final WaitlistService waitlist;
 	private final EventRepository eventRepository;
 	private final ConcurrentHashMap<Long, Object> registrationLocks = new ConcurrentHashMap<>();
+
+	private RegistrationTransactions transactions;
+	private NotificationStore notifications;
+
+	@Autowired(required = false)
+	void enablePersistence(RegistrationTransactions transactions, NotificationStore notifications) {
+		this.transactions = transactions;
+		this.notifications = notifications;
+	}
 
 	public RegistrationService(Clock clock, EventLookup events, RegistrationRepository registrations,
 			WaitlistService waitlist, EventRepository eventRepository) {
@@ -39,12 +58,66 @@ public class RegistrationService {
 
 	@Transactional
 	public RegistrationResult register(Long eventId, Long studentId) {
-		// In-memory tests still serialize on this monitor. PostgreSQL holds the event row with SELECT FOR UPDATE
+		// In-memory tests still serialize inside forEvent. PostgreSQL holds the event row with SELECT FOR UPDATE
 		// until this transaction commits, so concurrent registrations cannot pass the capacity check together.
-		synchronized (registrationLocks.computeIfAbsent(eventId, ignored -> new Object())) {
+		return forEvent(eventId, () -> {
 			eventRepository.findByIdForUpdate(eventId);
 			return registerWhileHoldingEventLock(eventId, studentId);
+		});
+	}
+
+	public void cancel(long registrationId, long studentId, RegistrationStatus expectedStatus) {
+		Registration registration = findOwnedRegistration(registrationId, studentId);
+		forEvent(registration.eventId(), () -> {
+			Registration current = findOwnedRegistration(registrationId, studentId);
+			if (current.status() == RegistrationStatus.CANCELLED) {
+				return null;
+			}
+			EventSnapshot event = events.findById(current.eventId());
+			Instant now = clock.instant();
+			if (current.status() != expectedStatus
+					|| !StudentCancellationPolicy.isAllowed(event.status(), event.cancellationDeadline(), now)) {
+				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+						"This registration can no longer be cancelled.");
+			}
+
+			cancelAndPromote(current, event.startsAt(), now);
+			return null;
+		});
+	}
+
+	void cancelAndPromote(Registration current, Instant startsAt, Instant now) {
+		Registration cancelled = current.withStatus(RegistrationStatus.CANCELLED);
+		if (current.status() == RegistrationStatus.CONFIRMED && now.isBefore(startsAt.minus(PROMOTION_CUTOFF))) {
+			var queue = WaitlistPolicy.queue(registrations.findByEventId(current.eventId()));
+			if (!queue.isEmpty()) {
+				Registration promoted = queue.getFirst().withStatus(RegistrationStatus.CONFIRMED);
+				registrations.updateStatuses(List.of(cancelled, promoted));
+				notifyStudent(promoted.studentId(), "WAITLIST_PROMOTION",
+						"Your waiting-list registration for event #" + current.eventId() + " is now confirmed.");
+				return;
+			}
 		}
+		registrations.save(cancelled);
+	}
+
+	void notifyStudent(long studentId, String type, String message) {
+		if (notifications != null) notifications.record(studentId, type, message);
+	}
+
+	<T> T forEvent(long eventId, Supplier<T> change) {
+		if (transactions != null) {
+			return transactions.forEvent(eventId, change);
+		}
+		synchronized (registrationLocks.computeIfAbsent(eventId, ignored -> new Object())) {
+			return change.get();
+		}
+	}
+
+	private Registration findOwnedRegistration(long registrationId, long studentId) {
+		return registrations.findById(registrationId)
+				.filter(registration -> registration.studentId() == studentId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Registration not found."));
 	}
 
 	private RegistrationResult registerWhileHoldingEventLock(Long eventId, Long studentId) {

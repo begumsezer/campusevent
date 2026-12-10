@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Repository
-@Profile("!postgres")
+@Profile("!postgres & !b17-db")
 public class InMemoryEventRepository implements EventRepository {
 
     private final Map<Long, Event> events =

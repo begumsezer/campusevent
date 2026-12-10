@@ -40,12 +40,38 @@ public class PostgresRegistrationRepository implements RegistrationRepository {
     }
 
     @Override
+    public List<Registration> findByStudentId(long studentId) {
+        return jdbcTemplate.query("""
+                SELECT id, event_id, student_id, status, joined_at
+                FROM registrations
+                WHERE student_id = ?
+                ORDER BY id
+                """, REGISTRATION_ROW_MAPPER, studentId);
+    }
+
+    @Override
     public Optional<Registration> findById(long id) {
         return jdbcTemplate.query("""
                 SELECT id, event_id, student_id, status, joined_at
                 FROM registrations
                 WHERE id = ?
                 """, REGISTRATION_ROW_MAPPER, id).stream().findFirst();
+    }
+
+    @Override
+    public void updateStatuses(List<Registration> changes) {
+        for (Registration change : changes) {
+            int updatedRows = jdbcTemplate.update("""
+                    UPDATE registrations
+                    SET status = ?, waitlist_position = NULL
+                    WHERE id = ?
+                    """,
+                    change.status().name(),
+                    change.id());
+            if (updatedRows != 1) {
+                throw new IllegalStateException("Registration could not be updated.");
+            }
+        }
     }
 
     @Override

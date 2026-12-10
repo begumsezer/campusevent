@@ -13,11 +13,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.security.test.context.support.WithMockUser;
 
 import com.campusevents.backend.BackendApplication;
 import com.campusevents.backend.auth.JwtService;
 import com.campusevents.backend.auth.Role;
+import com.campusevents.backend.auth.User;
+import com.campusevents.backend.auth.UserRepository;
 import com.campusevents.registration.Registration;
 import com.campusevents.registration.RegistrationRepository;
 import com.campusevents.registration.RegistrationStatus;
@@ -26,7 +27,6 @@ import com.campusevents.registration.RegistrationStatus;
  * Integration test through the full Spring context: a full event, three students join the waiting list,
  * the third sees WAITLISTED at position 3 over HTTP, and the limit is enforced (SCRUM-33).
  */
-@WithMockUser(roles = "STUDENT")
 @SpringBootTest(classes = BackendApplication.class)
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -46,8 +46,13 @@ class WaitlistIntegrationTest {
     @Autowired
     private JwtService jwtService;
 
-    private String studentToken() {
-        return jwtService.generateToken("student@mcbu.edu.tr", Role.STUDENT);
+    @Autowired
+    private UserRepository users;
+
+    private String studentToken(long id) {
+        String email = "student" + id + "@mcbu.edu.tr";
+        users.save(new User(id, email, "unused", "Test Student", Role.STUDENT, true));
+        return jwtService.generateToken(email, Role.STUDENT);
     }
 
     @Test
@@ -63,15 +68,14 @@ class WaitlistIntegrationTest {
         waitlistService.joinWaitlist(EVENT, capacity, 3L);
 
         mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT)
-                        .header("Authorization", "Bearer " + studentToken())
-                        .header("X-Student-Id", "3"))
+                        .header("Authorization", "Bearer " + studentToken(3))
+                        .header("X-Student-Id", "2001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("WAITLISTED"))
                 .andExpect(jsonPath("$.waitlistPosition").value(3));
 
         mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT)
-                        .header("Authorization", "Bearer " + studentToken())
-                        .header("X-Student-Id", "2001"))
+                        .header("Authorization", "Bearer " + studentToken(2001)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.waitlistPosition").doesNotExist());
@@ -83,8 +87,8 @@ class WaitlistIntegrationTest {
     @Test
     void unknownStudentGets404() throws Exception {
         mockMvc.perform(get("/api/events/{id}/registrations/me", EVENT)
-                        .header("Authorization", "Bearer " + studentToken())
-                        .header("X-Student-Id", "999"))
+                        .header("Authorization", "Bearer " + studentToken(999))
+                        .header("X-Student-Id", "3"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("REGISTRATION_NOT_FOUND"));
     }
