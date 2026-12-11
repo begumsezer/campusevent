@@ -79,12 +79,25 @@ public class RegistrationService {
                         if (current.status() == RegistrationStatus.CANCELLED) {
                                 return null;
                         }
-                        EventSnapshot event = events.findById(current.eventId());
-                        Instant now = clock.instant();
-                        if (current.status() != expectedStatus
-                                        || !StudentCancellationPolicy.isAllowed(event.status(), event.cancellationDeadline(), now)) {
+                        if (current.status() != expectedStatus) {
                                 throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
                                                 "This registration can no longer be cancelled.");
+                        }
+                        EventSnapshot event = events.findById(current.eventId());
+                        Instant now = clock.instant();
+                        if (!StudentCancellationPolicy.isCancellableEventStatus(event.status())) {
+                                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                                                "This registration can no longer be cancelled.");
+                        }
+                        if (expectedStatus == RegistrationStatus.CONFIRMED
+                                        && !now.isBefore(event.cancellationDeadline())) {
+                                throw new CancellationDeadlinePassedException();
+                        }
+                        if (expectedStatus == RegistrationStatus.WAITLISTED
+                                        && !StudentCancellationPolicy.isWaitlistWithdrawalAllowed(
+                                                        event.status(), event.startsAt(), now)) {
+                                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                                                "Cannot leave the waiting list after the event has started.");
                         }
 
                         cancelAndPromote(current, event.startsAt(), now, studentId, "REGISTRATION_CANCELLED");
