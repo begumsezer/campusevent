@@ -1,4 +1,5 @@
 
+
 package com.campusevents.backend.dashboard;
 
 import com.campusevents.backend.auth.AuthService;
@@ -68,8 +69,11 @@ class DashboardIntegrationTest {
         );
     }
 
-    private static final String BASE = "/api/organizer";
-    private static final String DASHBOARD = BASE + "/dashboard";
+    private static final String BASE =
+            "/api/organizer";
+
+    private static final String DASHBOARD =
+            BASE + "/dashboard/statistics";
 
     @Autowired
     private MockMvc mvc;
@@ -110,8 +114,10 @@ class DashboardIntegrationTest {
     @BeforeEach
     void setUp() {
 
-        // Each test owns unique users and events in the isolated test database.
-        fixturePassword = UUID.randomUUID().toString();
+        // Each test owns unique users and events in the isolated database.
+
+        fixturePassword =
+                UUID.randomUUID().toString();
 
         fixturePasswordHash =
                 passwordEncoder.encode(fixturePassword);
@@ -164,7 +170,6 @@ class DashboardIntegrationTest {
 
     private String bearer(User user) {
 
-        // Authenticate against the active JDBC UserRepository.
         return "Bearer " + authService.login(
                 user.getEmail(),
                 fixturePassword
@@ -177,7 +182,9 @@ class DashboardIntegrationTest {
             int capacity) {
 
         Instant now =
-                Instant.now().truncatedTo(ChronoUnit.SECONDS);
+                Instant.now().truncatedTo(
+                        ChronoUnit.SECONDS
+                );
 
         Event created = events.createEvent(
                 owner.getId(),
@@ -219,11 +226,17 @@ class DashboardIntegrationTest {
     }
 
     private String statisticsUrl(long eventId) {
-        return BASE + "/events/" + eventId + "/statistics";
+
+        return BASE + "/events/"
+                + eventId
+                + "/statistics";
     }
 
     private String exportUrl(long eventId) {
-        return BASE + "/events/" + eventId + "/participants/export";
+
+        return BASE + "/events/"
+                + eventId
+                + "/participants/export";
     }
 
     @Test
@@ -268,24 +281,54 @@ class DashboardIntegrationTest {
 
         mvc.perform(
                         get(statisticsUrl(event.getId()))
-                                .header("Authorization", organizerToken)
+                                .header(
+                                        "Authorization",
+                                        organizerToken
+                                )
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.eventId").value(event.getId()))
-                .andExpect(jsonPath("$.capacity").value(10))
-                .andExpect(jsonPath("$.confirmedCount").value(2))
-                .andExpect(jsonPath("$.occupiedCount").value(4))
-                .andExpect(jsonPath("$.remainingSeats").value(6))
-                .andExpect(jsonPath("$.waitingCount").value(1))
-                .andExpect(jsonPath("$.attendedCount").value(1))
-                .andExpect(jsonPath("$.noShowCount").value(1))
-                .andExpect(jsonPath("$.attendancePopulation").value(2))
-                .andExpect(jsonPath("$.occupancyRate").value(20.0))
-                .andExpect(jsonPath("$.attendanceRate").value(50.0))
-                .andExpect(jsonPath("$.noShowRate").value(50.0));
+                .andExpect(
+                        jsonPath("$.eventId")
+                                .value(event.getId())
+                )
+                .andExpect(
+                        jsonPath("$.capacity").value(10)
+                )
+                .andExpect(
+                        jsonPath("$.confirmedCount").value(2)
+                )
+                .andExpect(
+                        jsonPath("$.occupiedCount").value(4)
+                )
+                .andExpect(
+                        jsonPath("$.remainingSeats").value(6)
+                )
+                .andExpect(
+                        jsonPath("$.waitingCount").value(1)
+                )
+                .andExpect(
+                        jsonPath("$.attendedCount").value(1)
+                )
+                .andExpect(
+                        jsonPath("$.noShowCount").value(1)
+                )
+                .andExpect(
+                        jsonPath("$.attendancePopulation").value(2)
+                )
+                .andExpect(
+                        jsonPath("$.occupancyRate").value(20.0)
+                )
+                .andExpect(
+                        jsonPath("$.attendanceRate").value(50.0)
+                )
+                .andExpect(
+                        jsonPath("$.noShowRate").value(50.0)
+                );
 
         registrations.save(
-                confirmed.withStatus(RegistrationStatus.ATTENDED)
+                confirmed.withStatus(
+                        RegistrationStatus.ATTENDED
+                )
         );
 
         assertEquals(
@@ -299,17 +342,36 @@ class DashboardIntegrationTest {
 
         mvc.perform(
                         get(statisticsUrl(event.getId()))
-                                .header("Authorization", organizerToken)
+                                .header(
+                                        "Authorization",
+                                        organizerToken
+                                )
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.confirmedCount").value(1))
-                .andExpect(jsonPath("$.occupiedCount").value(4))
-                .andExpect(jsonPath("$.remainingSeats").value(6))
-                .andExpect(jsonPath("$.attendedCount").value(2))
-                .andExpect(jsonPath("$.attendancePopulation").value(3))
-                .andExpect(jsonPath("$.occupancyRate").value(10.0))
-                .andExpect(jsonPath("$.attendanceRate").value(66.67))
-                .andExpect(jsonPath("$.noShowRate").value(33.33));
+                .andExpect(
+                        jsonPath("$.confirmedCount").value(1)
+                )
+                .andExpect(
+                        jsonPath("$.occupiedCount").value(4)
+                )
+                .andExpect(
+                        jsonPath("$.remainingSeats").value(6)
+                )
+                .andExpect(
+                        jsonPath("$.attendedCount").value(2)
+                )
+                .andExpect(
+                        jsonPath("$.attendancePopulation").value(3)
+                )
+                .andExpect(
+                        jsonPath("$.occupancyRate").value(10.0)
+                )
+                .andExpect(
+                        jsonPath("$.attendanceRate").value(66.67)
+                )
+                .andExpect(
+                        jsonPath("$.noShowRate").value(33.33)
+                );
     }
 
     @Test
@@ -330,29 +392,62 @@ class DashboardIntegrationTest {
 
         mvc.perform(
                         get(DASHBOARD)
-                                .header("Authorization", organizerToken)
+                                .header(
+                                        "Authorization",
+                                        organizerToken
+                                )
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].eventId").value(event.getId()))
-                .andExpect(jsonPath("$[1].eventId").value(emptyEvent.getId()))
-                .andExpect(jsonPath("$[1].confirmedCount").value(0))
-                .andExpect(jsonPath("$[1].waitingCount").value(0))
-                .andExpect(jsonPath("$[1].attendedCount").value(0))
-                .andExpect(jsonPath("$[1].noShowCount").value(0))
-                .andExpect(jsonPath("$[1].remainingSeats").value(25))
-                .andExpect(jsonPath("$[1].occupancyRate").value(0.0))
-                .andExpect(jsonPath("$[1].attendanceRate").value(0.0))
-                .andExpect(jsonPath("$[1].noShowRate").value(0.0));
+                .andExpect(
+                        jsonPath("$.length()").value(2)
+                )
+                .andExpect(
+                        jsonPath("$[0].eventId")
+                                .value(event.getId())
+                )
+                .andExpect(
+                        jsonPath("$[1].eventId")
+                                .value(emptyEvent.getId())
+                )
+                .andExpect(
+                        jsonPath("$[1].confirmedCount").value(0)
+                )
+                .andExpect(
+                        jsonPath("$[1].waitingCount").value(0)
+                )
+                .andExpect(
+                        jsonPath("$[1].attendedCount").value(0)
+                )
+                .andExpect(
+                        jsonPath("$[1].noShowCount").value(0)
+                )
+                .andExpect(
+                        jsonPath("$[1].remainingSeats").value(25)
+                )
+                .andExpect(
+                        jsonPath("$[1].occupancyRate").value(0.0)
+                )
+                .andExpect(
+                        jsonPath("$[1].attendanceRate").value(0.0)
+                )
+                .andExpect(
+                        jsonPath("$[1].noShowRate").value(0.0)
+                );
 
         mvc.perform(
                         get(DASHBOARD)
-                                .header("Authorization", otherToken)
+                                .header(
+                                        "Authorization",
+                                        otherToken
+                                )
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(
-                        jsonPath("$[0].title").value("Private Workshop")
+                        jsonPath("$.length()").value(1)
+                )
+                .andExpect(
+                        jsonPath("$[0].title")
+                                .value("Private Workshop")
                 );
     }
 
@@ -391,22 +486,33 @@ class DashboardIntegrationTest {
         );
 
         register(
-                createEvent(otherOrganizer, "Other Event", 10),
+                createEvent(
+                        otherOrganizer,
+                        "Other Event",
+                        10
+                ),
                 "Other Private Participant",
                 RegistrationStatus.CONFIRMED
         );
 
         registrations.save(
-                confirmed.withStatus(RegistrationStatus.ATTENDED)
+                confirmed.withStatus(
+                        RegistrationStatus.ATTENDED
+                )
         );
 
         byte[] bytes = mvc.perform(
                         get(exportUrl(event.getId()))
-                                .header("Authorization", organizerToken)
+                                .header(
+                                        "Authorization",
+                                        organizerToken
+                                )
                 )
                 .andExpect(status().isOk())
                 .andExpect(
-                        content().contentType("text/csv;charset=UTF-8")
+                        content().contentType(
+                                "text/csv;charset=UTF-8"
+                        )
                 )
                 .andExpect(
                         header().string(
@@ -426,32 +532,65 @@ class DashboardIntegrationTest {
                 .getResponse()
                 .getContentAsByteArray();
 
-        String csv =
-                new String(bytes, StandardCharsets.UTF_8);
-
-        assertTrue(csv.startsWith(CsvExportService.HEADER));
-
-        assertTrue(
-                csv.contains("\"Ayşe, \"\"Çelik\"\"\",\"ATTENDED\"")
+        String csv = new String(
+                bytes,
+                StandardCharsets.UTF_8
         );
 
         assertTrue(
-                csv.contains("\"'=1+1\",\"NO_SHOW\"")
+                csv.startsWith(CsvExportService.HEADER)
         );
 
         assertTrue(
-                csv.contains("\"Deniz Kaya\",\"CONFIRMED\"")
+                csv.contains(
+                        "\"Ayşe, \"\"Çelik\"\"\",\"ATTENDED\""
+                )
         );
 
-        assertEquals(4L, csv.lines().count());
+        assertTrue(
+                csv.contains(
+                        "\"'=1+1\",\"NO_SHOW\""
+                )
+        );
 
-        assertFalse(csv.contains("Excluded Waiting"));
-        assertFalse(csv.contains("Excluded Cancelled"));
-        assertFalse(csv.contains("Other Private Participant"));
-        assertFalse(csv.contains(fixturePasswordHash));
-        assertFalse(csv.contains(fixturePassword));
-        assertFalse(csv.contains(organizer.getEmail()));
-        assertFalse(csv.contains("@example.test"));
+        assertTrue(
+                csv.contains(
+                        "\"Deniz Kaya\",\"CONFIRMED\""
+                )
+        );
+
+        assertEquals(
+                4L,
+                csv.lines().count()
+        );
+
+        assertFalse(
+                csv.contains("Excluded Waiting")
+        );
+
+        assertFalse(
+                csv.contains("Excluded Cancelled")
+        );
+
+        assertFalse(
+                csv.contains("Other Private Participant")
+        );
+
+        assertFalse(
+                csv.contains(fixturePasswordHash)
+        );
+
+        assertFalse(
+                csv.contains(fixturePassword)
+        );
+
+        assertFalse(
+                csv.contains(organizer.getEmail())
+        );
+
+        assertFalse(
+                csv.contains("@example.test")
+        );
     }
 
     @Test
@@ -460,7 +599,10 @@ class DashboardIntegrationTest {
 
         mvc.perform(
                         get(exportUrl(event.getId()))
-                                .header("Authorization", organizerToken)
+                                .header(
+                                        "Authorization",
+                                        organizerToken
+                                )
                 )
                 .andExpect(status().isOk())
                 .andExpect(
@@ -485,7 +627,10 @@ class DashboardIntegrationTest {
 
         mvc.perform(
                         get(exportUrl(event.getId()))
-                                .header("Authorization", organizerToken)
+                                .header(
+                                        "Authorization",
+                                        organizerToken
+                                )
                 )
                 .andExpect(status().isOk())
                 .andExpect(
@@ -509,25 +654,37 @@ class DashboardIntegrationTest {
 
         mvc.perform(
                         get(statisticsUrl(event.getId()))
-                                .header("Authorization", otherToken)
+                                .header(
+                                        "Authorization",
+                                        otherToken
+                                )
                 )
                 .andExpect(status().isNotFound());
 
         mvc.perform(
                         get(exportUrl(event.getId()))
-                                .header("Authorization", otherToken)
+                                .header(
+                                        "Authorization",
+                                        otherToken
+                                )
                 )
                 .andExpect(status().isNotFound());
 
         mvc.perform(
                         get(statisticsUrl(Long.MAX_VALUE))
-                                .header("Authorization", organizerToken)
+                                .header(
+                                        "Authorization",
+                                        organizerToken
+                                )
                 )
                 .andExpect(status().isNotFound());
 
         mvc.perform(
                         get(exportUrl(Long.MAX_VALUE))
-                                .header("Authorization", organizerToken)
+                                .header(
+                                        "Authorization",
+                                        organizerToken
+                                )
                 )
                 .andExpect(status().isNotFound());
     }
@@ -543,19 +700,31 @@ class DashboardIntegrationTest {
         }) {
 
             mvc.perform(get(url))
-                    .andExpect(status().isUnauthorized());
+                    .andExpect(
+                            status().isUnauthorized()
+                    );
 
             mvc.perform(
                             get(url)
-                                    .header("Authorization", studentToken)
+                                    .header(
+                                            "Authorization",
+                                            studentToken
+                                    )
                     )
-                    .andExpect(status().isForbidden());
+                    .andExpect(
+                            status().isForbidden()
+                    );
 
             mvc.perform(
                             get(url)
-                                    .header("Authorization", adminToken)
+                                    .header(
+                                            "Authorization",
+                                            adminToken
+                                    )
                     )
-                    .andExpect(status().isForbidden());
+                    .andExpect(
+                            status().isForbidden()
+                    );
         }
     }
 
@@ -576,9 +745,14 @@ class DashboardIntegrationTest {
 
             mvc.perform(
                             get(url)
-                                    .header("Authorization", organizerToken)
+                                    .header(
+                                            "Authorization",
+                                            organizerToken
+                                    )
                     )
-                    .andExpect(status().isForbidden());
+                    .andExpect(
+                            status().isForbidden()
+                    );
         }
 
         jdbc.update(
@@ -594,9 +768,14 @@ class DashboardIntegrationTest {
 
             mvc.perform(
                             get(url)
-                                    .header("Authorization", organizerToken)
+                                    .header(
+                                            "Authorization",
+                                            organizerToken
+                                    )
                     )
-                    .andExpect(status().isForbidden());
+                    .andExpect(
+                            status().isForbidden()
+                    );
         }
     }
 }
