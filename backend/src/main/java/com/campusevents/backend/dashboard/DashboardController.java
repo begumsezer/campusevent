@@ -32,9 +32,10 @@ public class DashboardController {
         this.dashboardService = dashboardService;
     }
 
-    @GetMapping("/dashboard")
+    @GetMapping("/dashboard/statistics")
     public ResponseEntity<List<EventStatisticsResponse>> dashboard(
             Authentication authentication) {
+
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(dashboardService.getDashboard(email(authentication)));
@@ -44,33 +45,52 @@ public class DashboardController {
     public ResponseEntity<EventStatisticsResponse> statistics(
             @PathVariable("eventId") long eventId,
             Authentication authentication) {
+
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(dashboardService.getStatistics(email(authentication), eventId));
+                .body(dashboardService.getStatistics(
+                        email(authentication), eventId));
     }
 
-    @GetMapping(value = "/events/{eventId:[0-9]+}/participants/export", produces = "text/csv")
+    @GetMapping(
+            value = "/events/{eventId:[0-9]+}/participants/export",
+            produces = "text/csv"
+    )
     public ResponseEntity<byte[]> export(
             @PathVariable("eventId") long eventId,
             Authentication authentication) {
-        byte[] csv = dashboardService.exportParticipants(email(authentication), eventId);
+
+        byte[] csv = dashboardService.exportParticipants(
+                email(authentication), eventId);
+
         String filename = "event-" + eventId + "-participants.csv";
 
         return ResponseEntity.ok()
                 .contentType(CSV_UTF8)
                 .contentLength(csv.length)
                 .cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(filename).build().toString())
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(filename)
+                                .build()
+                                .toString()
+                )
                 .header("X-Content-Type-Options", "nosniff")
                 .body(csv);
     }
 
     private String email(Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Authentication is required.");
+
+        if (authentication == null
+                || !authentication.isAuthenticated()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authentication is required."
+            );
         }
+
         return authentication.getName();
     }
 }
