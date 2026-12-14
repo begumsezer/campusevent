@@ -1,53 +1,83 @@
 
 # B26 — Organizer Dashboard and CSV Export API
 
-## Requirement traceability
+## Requirement Traceability
 
 B26 implements organizer statistics (UR-6) and participant CSV export
-(UR-7 / SR-14). The SRS Q-9 explicitly excludes WAITLISTED registrations.
-ATTENDED and NO_SHOW are the persisted attendance outcomes of previously
-confirmed participants, so they are retained in the export alongside
-current CONFIRMED registrations.
+(UR-7 / SR-14).
 
-## Authentication and authorization
+The SRS Q-9 excludes WAITLISTED registrations from participant exports.
 
-All three endpoints require an Authorization header containing a valid
+ATTENDED and NO_SHOW represent attendance outcomes of previously
+confirmed participants and are therefore included alongside current
+CONFIRMED registrations.
+
+## Authentication and Authorization
+
+All endpoints require an Authorization header containing a valid
 Bearer JWT for an active ORGANIZER account.
 
 The authenticated organizer's ID is resolved through the current
-persistent user repository, never accepted as a client-supplied parameter.
+persistent user repository.
 
-Database queries are also scoped to that organizer and check the
-account's current role and active state.
+Organizer IDs are never accepted as client-supplied parameters.
+
+Database queries are scoped to the authenticated organizer and
+validate the account's current role and active state.
 
 The current repository configuration activates JdbcUserRepository
-through the b17-db Spring profile. The dashboard therefore requires
-this profile.
+through the b17-db Spring profile.
 
-The coordinated persistent deployment can activate postgres,b17-db.
+The dashboard requires persistent user authentication through this
+profile.
+
+The coordinated persistent deployment can activate:
+
+postgres,b17-db
+
 The existing JDBC user and registration implementations are primary
 when b17-db is active.
 
 The deployment owner must verify the shared configuration before
 enabling it.
 
-Dashboard access fails with HTTP 503 if b17-db is not active.
-It never substitutes mock statistics or in-memory account IDs.
+Dashboard requests return HTTP 503 if persistent user authentication
+is unavailable.
 
-## Endpoints
+The dashboard never substitutes mock statistics or in-memory account
+IDs for persistent database records.
 
-| Method | Path | Successful response |
+## REST API Endpoints
+
+| Method | Path | Successful Response |
 |---|---|---|
-| GET | /api/organizer/dashboard | JSON array containing the organizer's events |
+| GET | /api/organizer/dashboard/statistics | JSON array containing the organizer's event statistics |
 | GET | /api/organizer/events/{eventId}/statistics | JSON statistics for one owned event |
 | GET | /api/organizer/events/{eventId}/participants/export | UTF-8 CSV attachment |
 
-### HTTP status codes
+### Endpoint Compatibility
+
+The B26 dashboard statistics endpoint is:
+
+/api/organizer/dashboard/statistics
+
+The existing endpoint:
+
+/api/organizer/dashboard
+
+is reserved for the existing authentication and role-based access
+control infrastructure.
+
+The separate statistics endpoint avoids ambiguous Spring MVC
+request mappings and preserves existing authorization tests.
+
+### HTTP Status Codes
 
 - HTTP 200: Successful operation.
 - HTTP 401: Missing or invalid authentication.
-- HTTP 403: Wrong role, inactive account or account unavailable.
-- HTTP 404: Requested event is missing or belongs to another organizer.
+- HTTP 403: Incorrect role, inactive account or unavailable account.
+- HTTP 404: Requested event does not exist or belongs to another
+  organizer.
 - HTTP 503: Persistent user authentication profile unavailable.
 
 The API does not reveal whether an inaccessible event exists.
@@ -55,108 +85,129 @@ The API does not reveal whether an inaccessible event exists.
 Other infrastructure failures follow the application's standard
 error handling.
 
-## Event statistics example
+## Organizer Dashboard Example
 
 Request:
 
-```http
-GET /api/organizer/events/42/statistics
-Authorization: Bearer <organizer-jwt>
-Accept: application/json
-```
+    GET /api/organizer/dashboard/statistics
+    Authorization: Bearer <organizer-jwt>
+    Accept: application/json
 
-Example response (illustrative):
+The response contains a JSON array of events owned by the
+authenticated organizer.
 
-```json
-{
-  "eventId": 42,
-  "title": "Campus Workshop",
-  "status": "PUBLISHED",
-  "capacity": 100,
-  "confirmedCount": 40,
-  "occupiedCount": 80,
-  "remainingSeats": 20,
-  "waitingCount": 15,
-  "attendedCount": 30,
-  "noShowCount": 10,
-  "attendancePopulation": 40,
-  "occupancyRate": 40.00,
-  "attendanceRate": 75.00,
-  "noShowRate": 25.00
-}
-```
+An organizer without events receives an empty JSON array.
 
-## Statistical definitions
+## Individual Event Statistics Example
+
+Request:
+
+    GET /api/organizer/events/42/statistics
+    Authorization: Bearer <organizer-jwt>
+    Accept: application/json
+
+Example response:
+
+    {
+      "eventId": 42,
+      "title": "Campus Workshop",
+      "status": "PUBLISHED",
+      "capacity": 100,
+      "confirmedCount": 40,
+      "occupiedCount": 80,
+      "remainingSeats": 20,
+      "waitingCount": 15,
+      "attendedCount": 30,
+      "noShowCount": 10,
+      "attendancePopulation": 40,
+      "occupancyRate": 40.00,
+      "attendanceRate": 75.00,
+      "noShowRate": 25.00
+    }
+
+The response above contains illustrative values.
+
+Actual responses are calculated from current PostgreSQL records.
+
+## Statistical Definitions
 
 - capacity: Current stored event capacity.
-- confirmedCount: Registrations whose current status is CONFIRMED.
-- occupiedCount: CONFIRMED + ATTENDED + NO_SHOW, consistent with
-  the current EventCapacityService business rule.
-- remainingSeats: max(0, capacity - occupiedCount).
-- waitingCount: WAITLISTED registrations.
-- attendedCount: Registrations currently in the ATTENDED state.
-- noShowCount: Registrations currently in the NO_SHOW state.
-- attendancePopulation: ATTENDED + NO_SHOW.
+- confirmedCount: Registrations currently in CONFIRMED status.
+- occupiedCount: CONFIRMED + ATTENDED + NO_SHOW registrations.
+- remainingSeats: Available seats after occupied seats are deducted.
+- waitingCount: Registrations currently in WAITLISTED status.
+- attendedCount: Registrations currently in ATTENDED status.
+- noShowCount: Registrations currently in NO_SHOW status.
+- attendancePopulation: ATTENDED + NO_SHOW registrations.
 
-Unmarked CONFIRMED participants are not presumed absent.
+Unmarked CONFIRMED participants are not automatically classified
+as absent.
 
-### Statistical formulas
+### Statistical Formulas
 
 Occupancy Rate:
 
-confirmedCount / capacity * 100
+    confirmedCount / capacity * 100
 
-Attendance Rate:
+Occupied Seats:
 
-attendedCount / attendancePopulation * 100
-
-No-show Rate:
-
-noShowCount / attendancePopulation * 100
+    confirmedCount + attendedCount + noShowCount
 
 Remaining Seats:
 
-max(0, capacity - occupiedCount)
+    max(0, capacity - occupiedCount)
+
+Attendance Population:
+
+    attendedCount + noShowCount
+
+Attendance Rate:
+
+    attendedCount / attendancePopulation * 100
+
+No-show Rate:
+
+    noShowCount / attendancePopulation * 100
 
 The occupancy rate follows the B26 acceptance criterion and is
-distinct from physical occupied-seat utilization after attendance
-changes.
+distinct from occupied-seat utilization following attendance changes.
 
-All rates are percentages rounded to two decimal places.
+All percentage values are rounded to two decimal places.
 
 A zero denominator produces 0.00.
 
 An inconsistent occupancy rate above 100 is not silently hidden.
 
-Events with no registrations remain visible.
+Events without registrations remain visible and return valid
+zero-valued registration statistics.
 
-Cancelled registrations do not contribute to these counts.
+Cancelled registrations do not contribute to statistical counts.
 
-Remaining seat count alone does not mean registration is open;
-event state and registration window restrictions still apply.
+Remaining seat count does not independently indicate that event
+registration is open.
 
-Data is recalculated from the committed database state on every
-request.
+Event lifecycle and registration window restrictions remain
+applicable.
 
-## CSV export
+Statistics are recalculated from committed database records on
+every request.
+
+## CSV Export
 
 Request:
 
-```http
-GET /api/organizer/events/42/participants/export
-Authorization: Bearer <organizer-jwt>
-Accept: text/csv
-```
+    GET /api/organizer/events/42/participants/export
+    Authorization: Bearer <organizer-jwt>
+    Accept: text/csv
 
 Response headers:
 
-```http
-Content-Type: text/csv;charset=UTF-8
-Content-Disposition: attachment; filename="event-42-participants.csv"
-Cache-Control: no-store
-```
+    Content-Type: text/csv;charset=UTF-8
+    Content-Disposition: attachment; filename="event-42-participants.csv"
+    Cache-Control: no-store
+    X-Content-Type-Options: nosniff
 
-### CSV columns
+### CSV Columns
 
 - Registration ID
 - Student ID
@@ -164,92 +215,196 @@ Cache-Control: no-store
 - Attendance Status
 - Registered At
 
-### Eligible registrations
+### Example CSV Content
 
-Only CONFIRMED, ATTENDED and NO_SHOW registration rows for the
-owned event are included.
+    Registration ID,Student ID,Full Name,Attendance Status,Registered At
+    "101","25","Ayşe Yılmaz","ATTENDED","2026-12-18T10:00:00Z"
+    "102","36","Mehmet Çelik","NO_SHOW","2026-12-18T10:05:00Z"
 
-WAITLISTED and CANCELLED registrations are excluded.
+The example contains illustrative participant information.
 
-Rows are ordered by join time and then registration ID.
+### Eligible Registrations
 
-An empty owned event produces a header-only CSV file.
+Only registration records with the following statuses are exported:
 
-### Encoding and security
+- CONFIRMED
+- ATTENDED
+- NO_SHOW
+
+The following statuses are excluded:
+
+- WAITLISTED
+- CANCELLED
+
+Only participants belonging to the requested event are included.
+
+The requested event must belong to the authenticated organizer.
+
+Records are ordered by registration timestamp and registration ID.
+
+An empty participant list produces a valid CSV file containing
+only descriptive column headers.
+
+## CSV Encoding and Security
+
+The export implementation provides:
 
 - UTF-8 encoding without a byte order mark.
-- UTC ISO-8601 timestamps.
+- UTC ISO-8601 registration timestamps.
 - CRLF line endings.
 - Quoted CSV fields.
-- Embedded quotes are escaped by doubling them.
-- Formula-like values are prefixed with an apostrophe.
-- Leading whitespace and control characters are considered when
-  detecting formula-like values.
-- Passwords, password hashes, email addresses and authentication
-  tokens are excluded from the CSV projection.
+- Escaping of commas and embedded quotation marks.
+- Support for embedded line breaks.
+- Spreadsheet formula injection protection.
+- Leading whitespace and control character detection.
+- Organizer ownership restrictions.
+- Secure attachment response headers.
+- No-store cache restrictions.
 
-CSV importers should treat names as text. Re-saving or transforming
-CSV in a spreadsheet may remove protections.
+Formula-like values are prefixed with an apostrophe to prevent
+spreadsheet formula evaluation.
 
-## Frontend handoff
+Passwords, password hashes, email addresses, authentication tokens
+and unrelated personal information are excluded from the CSV
+projection.
 
-1. Add an organizer-only dashboard route and load
-   GET /api/organizer/dashboard using the existing authenticated
-   API pattern. Do not use mock events for this page.
+CSV importers should treat participant names as text.
 
-2. Display all required statistics with the definitions above.
+Re-saving or transforming CSV files in spreadsheet applications
+may remove formula injection protections.
 
-3. Show an empty-state message when the array is empty.
+## Frontend Integration
 
-4. Handle loading states and HTTP 401, 403 and 503 errors.
+1. Create an organizer-only dashboard route.
 
-5. For CSV download, send the Bearer JWT using the existing API client.
+2. Retrieve event statistics from:
 
-6. Check the response status and read the response as a Blob.
+   GET /api/organizer/dashboard/statistics
 
-7. Use a temporary object URL and download filename
-   event-{eventId}-participants.csv.
+3. Use the existing authenticated API client.
 
-8. Revoke the object URL after the download is initiated.
+4. Do not use mock events or mock statistical data.
 
-9. Never put the authentication token in the URL.
+5. Display total capacity, confirmed registrations, remaining seats,
+   waiting-list length, attendance counts and percentage rates.
 
-10. Verify the actual organizer interface against the persistent
-    backend and confirm the CSV opens as expected.
+6. Show an empty-state message when no events are returned.
 
-## Verification
+7. Handle loading states and HTTP 401, 403 and 503 responses.
+
+8. Use the individual event statistics endpoint when displaying
+   detailed event information.
+
+9. Provide a CSV export button for each owned event.
+
+10. Send an authenticated GET request to:
+
+    /api/organizer/events/{eventId}/participants/export
+
+11. Verify the HTTP response status before downloading the file.
+
+12. Read the response as a Blob.
+
+13. Create a temporary object URL.
+
+14. Download the file using the filename:
+
+    event-{eventId}-participants.csv
+
+15. Revoke the temporary object URL after the download is initiated.
+
+16. Never include authentication tokens in the request URL.
+
+17. Verify the organizer interface against the persistent backend
+    and confirm that CSV files open correctly.
+
+## Testing and Verification
 
 ### DashboardServiceTest
 
-Verifies statistical calculations, profile protection and service
-authorization behavior.
+Contains 11 unit tests covering:
+
+- Statistical calculations.
+- Empty event handling.
+- Attendance population definitions.
+- Percentage rounding.
+- Remaining seat boundaries.
+- Organizer-scoped retrieval.
+- Unauthorized event access.
+- Inactive and non-organizer accounts.
+- Persistent authentication profile protection.
+- Missing authenticated identity.
+- Header-only CSV export.
 
 ### CsvExportServiceTest
 
-Verifies UTF-8 encoding, field quoting, embedded line breaks,
-empty export and spreadsheet formula protection.
+Contains 6 unit tests covering:
+
+- Empty participant export.
+- UTF-8 characters.
+- Comma and quotation mark escaping.
+- Embedded line breaks.
+- Spreadsheet formula injection protection.
+- Eligible attendance statuses and sensitive data exclusion.
 
 ### DashboardIntegrationTest
 
-Uses real PostgreSQL 16 through Testcontainers, actual JDBC
-repositories, login-issued JWTs and MockMvc endpoints.
+Contains 7 PostgreSQL integration tests covering:
 
-Verifies current database updates, ownership isolation,
-CSV content and access restrictions.
+- Current database-backed statistical calculations.
+- Registration and attendance updates.
+- Organizer-specific event listing.
+- Empty event statistics.
+- UTF-8 CSV content.
+- Header-only CSV exports.
+- Cross-organizer access restrictions.
+- Authentication and organizer role enforcement.
+- Account deactivation and role changes.
 
-Run the existing backend CI:
+The integration tests use PostgreSQL 16 through Testcontainers,
+actual JDBC repositories, authenticated JWTs and MockMvc endpoints.
 
-```bash
-./mvnw -B verify
-```
+### Running the Backend Tests
+
+    ./mvnw -B verify
 
 Java 21 and Docker are required for the complete test suite.
 
-The integration test uses its own disposable PostgreSQL container
-and does not require a production database password.
+The integration tests use a disposable PostgreSQL container and
+do not require a production database password.
 
-Verify actual test counts and CI output before recording a
-successful result.
+Actual execution results must be verified through the backend CI
+and Maven test reports before recording a successful result.
 
-Full B26 completion also requires frontend integration and
-coordinated deployment profile activation.
+## Endpoint Mapping Resolution
+
+The dashboard statistics endpoint was moved from:
+
+    /api/organizer/dashboard
+
+to:
+
+    /api/organizer/dashboard/statistics
+
+This change resolves the ambiguous Spring MVC mapping with the
+existing TestProtectedController.
+
+Existing authentication endpoints and role-based access control
+tests remain unchanged.
+
+The DashboardIntegrationTest uses the updated endpoint.
+
+Individual event statistics and CSV export endpoints remain
+unchanged.
+
+## Completion Notes
+
+The backend implementation includes statistical calculations,
+database queries, authorization, CSV generation and automated
+test coverage.
+
+Full B26 completion requires successful backend CI verification,
+persistent deployment configuration and organizer frontend
+integration.
+
+The frontend must use the updated dashboard statistics endpoint.
