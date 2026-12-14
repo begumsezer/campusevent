@@ -38,7 +38,9 @@ public class DashboardController {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(dashboardService.getDashboard(email(authentication)));
+                .body(dashboardService.getDashboard(
+                        email(authentication)
+                ));
     }
 
     @GetMapping("/events/{eventId:[0-9]+}/statistics")
@@ -49,7 +51,9 @@ public class DashboardController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(dashboardService.getStatistics(
-                        email(authentication), eventId));
+                        email(authentication),
+                        eventId
+                ));
     }
 
     @GetMapping(
@@ -61,9 +65,12 @@ public class DashboardController {
             Authentication authentication) {
 
         byte[] csv = dashboardService.exportParticipants(
-                email(authentication), eventId);
+                email(authentication),
+                eventId
+        );
 
-        String filename = "event-" + eventId + "-participants.csv";
+        String filename =
+                "event-" + eventId + "-participants.csv";
 
         return ResponseEntity.ok()
                 .contentType(CSV_UTF8)
