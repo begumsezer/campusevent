@@ -41,7 +41,7 @@ public class OrganizerCancellationService {
             if (!registration.isActive()) {
                 throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "Registration is no longer active.");
             }
-            changes.cancelAndPromote(registration, event.getStartsAt(), now);
+            changes.cancelAndPromote(registration, event.getStartsAt(), now, organizerId, "ORGANIZER_REGISTRATION_CANCELLED");
             changes.notifyStudent(registration.studentId(), "ORGANIZER_CANCELLATION",
                     "The organizer cancelled your registration for " + event.getTitle() + ".");
             return null;
