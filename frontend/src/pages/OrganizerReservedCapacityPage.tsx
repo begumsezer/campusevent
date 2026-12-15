@@ -30,13 +30,13 @@ export default function OrganizerReservedCapacityPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+ useEffect(() => {
     const controller = new AbortController();
     listOrganizerEvents(controller.signal)
       .then((list) => {
         setEvents(list);
-        if (!selectedEventId && list.length > 0) {
-          setSelectedEventId(String(list[0].id));
+        if (list.length > 0) {
+          setSelectedEventId((prev) => prev || String(list[0].id));
         }
       })
       .catch((err) => {
@@ -51,9 +51,9 @@ export default function OrganizerReservedCapacityPage() {
     if (Number.isNaN(eventId)) return;
 
     const controller = new AbortController();
-    setErrorMessage(null);
     getReservedCapacity(eventId, controller.signal)
       .then((data) => {
+        setErrorMessage(null);
         setPolicy(data);
         setReservedGroup(data.reservedGroup ?? '');
         setMode('seats');
