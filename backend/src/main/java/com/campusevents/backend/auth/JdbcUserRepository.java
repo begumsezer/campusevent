@@ -1,5 +1,6 @@
 package com.campusevents.backend.auth;
 
+import java.sql.Types;
 import java.util.Optional;
 
 import org.springframework.context.annotation.Primary;
@@ -20,27 +21,44 @@ public class JdbcUserRepository implements UserRepository {
     @Override
     public Optional<User> findByEmail(String email) {
         return jdbc.sql("""
-                SELECT id, email, password_hash, full_name, role, active
+                SELECT id, email, password_hash, full_name, role, active, student_group
                 FROM users WHERE lower(email) = lower(:email)
                 """).param("email", email).query((row, index) -> new User(
                         row.getLong("id"), row.getString("email"), row.getString("password_hash"),
-                        row.getString("full_name"), Role.valueOf(row.getString("role")), row.getBoolean("active")))
+                        row.getString("full_name"), Role.valueOf(row.getString("role")), row.getBoolean("active"),
+                        row.getString("student_group")))
                 .optional();
     }
 
     @Override
     public User save(User user) {
         String sql = user.getId() == null ? """
-                INSERT INTO users(email, password_hash, full_name, role, active)
-                VALUES (:email, :hash, :name, :role, :active) RETURNING id
+                INSERT INTO users(email, password_hash, full_name, role, active, student_group)
+                VALUES (:email, :hash, :name, :role, :active, :studentGroup) RETURNING id
                 """ : """
                 UPDATE users SET email = :email, password_hash = :hash, full_name = :name,
-                    role = :role, active = :active WHERE id = :id RETURNING id
+                    role = :role, active = :active, student_group = :studentGroup WHERE id = :id RETURNING id
                 """;
         var statement = jdbc.sql(sql).param("email", user.getEmail()).param("hash", user.getPasswordHash())
-                .param("name", user.getFullName()).param("role", user.getRole().name()).param("active", user.isActive());
+                .param("name", user.getFullName()).param("role", user.getRole().name()).param("active", user.isActive())
+                .param("studentGroup", user.getStudentGroup(), Types.VARCHAR);
         if (user.getId() != null) statement.param("id", user.getId());
         user.setId(statement.query(Long.class).single());
         return user;
+    }
+
+    @Override
+    public Optional<User> findById(Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return jdbc.sql("""
+                SELECT id, email, password_hash, full_name, role, active, student_group
+                FROM users WHERE id = :id
+                """).param("id", id).query((row, index) -> new User(
+                        row.getLong("id"), row.getString("email"), row.getString("password_hash"),
+                        row.getString("full_name"), Role.valueOf(row.getString("role")), row.getBoolean("active"),
+                        row.getString("student_group")))
+                .optional();
     }
 }

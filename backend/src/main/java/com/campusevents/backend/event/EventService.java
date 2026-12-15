@@ -146,6 +146,46 @@ public class EventService implements EventLookup {
         return saved;
     }
 
+
+    @Transactional
+    public Event configureReservedCapacity(
+            Long eventId,
+            Long organizerId,
+            ReservedCapacityRequest request) {
+
+        if (request == null) {
+            throw new IllegalArgumentException("Reserved capacity request is required.");
+        }
+
+        Event event = findOwnedEventForUpdate(eventId, organizerId);
+        String oldState = "GROUP:" + event.getReservedGroup() + ",RESERVED:" + event.getReservedCapacity();
+
+        event.configureReservedCapacity(
+                request.reservedGroup(),
+                request.reservedSeats(),
+                request.reservedPercentage(),
+                request.reservationReleaseAt()
+        );
+
+        Event saved = eventRepository.save(event);
+        if (auditLogService != null) {
+            auditLogService.record(
+                    organizerId,
+                    "RESERVED_CAPACITY_UPDATED",
+                    "EVENT",
+                    saved.getId(),
+                    oldState,
+                    "GROUP:" + saved.getReservedGroup() + ",RESERVED:" + saved.getReservedCapacity()
+            );
+        }
+        return saved;
+    }
+
+    @Transactional(readOnly = true)
+    public ReservedCapacityResponse getReservedCapacity(Long eventId, Long organizerId) {
+        Event event = findOwnedEvent(eventId, organizerId);
+        return ReservedCapacityResponse.from(event);
+    }
     @Transactional(readOnly = true)
     public List<Event> getOrganizerEvents(
             Long organizerId) {
@@ -281,7 +321,10 @@ public class EventService implements EventLookup {
                 event.getRegistrationOpensAt(),
                 event.getRegistrationClosesAt(),
                 event.getCancellationDeadline(),
-                event.getStartsAt()
+                event.getStartsAt(),
+                event.getReservedGroup(),
+                event.getReservedCapacity(),
+                event.getReservationReleaseAt()
         );
     }
 }

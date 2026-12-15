@@ -13,7 +13,7 @@ import RegistrationSuccessPage from './pages/RegistrationSuccessPage';
 import WaitingListPage from './pages/WaitingListPage';
 import StudentRegistrationsPage from './pages/StudentRegistrationsPage';
 import StudentNotificationsPage from './pages/StudentNotificationsPage';
-
+import OrganizerReservedCapacityPage from './pages/OrganizerReservedCapacityPage';
 function App() {
   return (
     <BrowserRouter>
@@ -37,7 +37,15 @@ function App() {
           path="/registration/waitlisted"
           element={<WaitingListPage />}
         />
+        <Route
+          path="/organizer/reserved-capacity"
+          element={<OrganizerReservedCapacityPage />}
+        />
 
+        <Route
+          path="/organizer/events/:id/reserved-capacity"
+          element={<OrganizerReservedCapacityPage />}
+        />
         <Route path="*" element={<h1>Page not found</h1>} />
       </Routes>
     </BrowserRouter>

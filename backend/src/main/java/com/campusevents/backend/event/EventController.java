@@ -97,6 +97,26 @@ public class EventController {
         return ResponseEntity.ok(event);
     }
 
+    @PutMapping("/{eventId:[0-9]+}/reserved-capacity")
+    public ResponseEntity<ReservedCapacityResponse> configureReservedCapacity(
+            @PathVariable Long eventId,
+            @RequestBody ReservedCapacityRequest request,
+            Authentication authentication) {
+
+        User organizer = getOrganizer(authentication);
+        Event event = eventService.configureReservedCapacity(eventId, organizer.getId(), request);
+        return ResponseEntity.ok(ReservedCapacityResponse.from(event));
+    }
+
+    @GetMapping("/{eventId:[0-9]+}/reserved-capacity")
+    public ResponseEntity<ReservedCapacityResponse> getReservedCapacity(
+            @PathVariable Long eventId,
+            Authentication authentication) {
+
+        User organizer = getOrganizer(authentication);
+        return ResponseEntity.ok(eventService.getReservedCapacity(eventId, organizer.getId()));
+    }
+
     @DeleteMapping("/{eventId:[0-9]+}/registrations/{registrationId:[0-9]+}")
     public ResponseEntity<Void> cancelRegistration(@PathVariable long eventId, @PathVariable long registrationId,
             Authentication authentication) {

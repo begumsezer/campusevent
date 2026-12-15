@@ -29,4 +29,14 @@ public class InMemoryUserRepository implements UserRepository {
         usersByEmail.put(user.getEmail().toLowerCase(), user);
         return user;
     }
+
+    @Override
+    public Optional<User> findById(Long id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return usersByEmail.values().stream()
+                .filter(user -> id.equals(user.getId()))
+                .findFirst();
+    }
 }
