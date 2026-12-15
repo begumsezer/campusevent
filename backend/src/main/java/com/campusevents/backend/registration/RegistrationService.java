@@ -100,7 +100,8 @@ public class RegistrationService {
                                                 "Cannot leave the waiting list after the event has started.");
                         }
 
-                        cancelAndPromote(current, event.startsAt(), now, studentId, "REGISTRATION_CANCELLED");
+                        cancelAndPromote(current, event.capacity(), event.startsAt(), now, studentId,
+                                        "REGISTRATION_CANCELLED");
                         return null;
                 });
         }
@@ -109,22 +110,44 @@ public class RegistrationService {
                 cancelAndPromote(current, startsAt, now, current.studentId(), "REGISTRATION_CANCELLED");
         }
 
+        void cancelAndPromote(Registration current, int capacity, Instant startsAt, Instant now) {
+                cancelAndPromote(current, capacity, startsAt, now, current.studentId(), "REGISTRATION_CANCELLED");
+        }
+
         void cancelAndPromote(Registration current, Instant startsAt, Instant now, long actorId, String actionType) {
+                Integer capacity = isEligibleForPromotion(current, startsAt, now)
+                                ? events.findById(current.eventId()).capacity()
+                                : null;
+                cancelAndPromote(current, capacity, startsAt, now, actorId, actionType);
+        }
+
+        private void cancelAndPromote(Registration current, Integer capacity, Instant startsAt, Instant now,
+                        long actorId, String actionType) {
                 Registration cancelled = current.withStatus(RegistrationStatus.CANCELLED);
-                if (current.status() == RegistrationStatus.CONFIRMED && now.isBefore(startsAt.minus(PROMOTION_CUTOFF))) {
-                        var queue = WaitlistPolicy.queue(registrations.findByEventId(current.eventId()));
-                        if (!queue.isEmpty()) {
+                if (isEligibleForPromotion(current, startsAt, now)) {
+                        List<Registration> eventRegistrations = registrations.findByEventId(current.eventId());
+                        long remainingOccupied = WaitlistPolicy.occupiedCount(eventRegistrations) - 1;
+                        var queue = WaitlistPolicy.queue(eventRegistrations);
+                        if (capacity != null && remainingOccupied < capacity && !queue.isEmpty()) {
                                 Registration promoted = queue.getFirst().withStatus(RegistrationStatus.CONFIRMED);
                                 registrations.updateStatuses(List.of(cancelled, promoted));
-                                recordAudit(actorId, actionType, current.id(), current.status(), RegistrationStatus.CANCELLED, now);
-                                recordAudit(actorId, "WAITLIST_PROMOTED", promoted.id(), RegistrationStatus.WAITLISTED, RegistrationStatus.CONFIRMED, now);
+                                recordAudit(actorId, actionType, current.id(), current.status(),
+                                                RegistrationStatus.CANCELLED, now);
+                                recordAudit(actorId, "WAITLIST_PROMOTED", promoted.id(),
+                                                RegistrationStatus.WAITLISTED, RegistrationStatus.CONFIRMED, now);
                                 notifyStudent(promoted.studentId(), "WAITLIST_PROMOTION",
-                                                "Your waiting-list registration for event #" + current.eventId() + " is now confirmed.");
+                                                "Your waiting-list registration for event #" + current.eventId()
+                                                                + " is now confirmed.");
                                 return;
                         }
                 }
                 registrations.save(cancelled);
                 recordAudit(actorId, actionType, current.id(), current.status(), RegistrationStatus.CANCELLED, now);
+        }
+
+        private boolean isEligibleForPromotion(Registration current, Instant startsAt, Instant now) {
+                return current.status() == RegistrationStatus.CONFIRMED
+                                && now.isBefore(startsAt.minus(PROMOTION_CUTOFF));
         }
 
         private void recordAudit(long actorId, String actionType, long registrationId,
