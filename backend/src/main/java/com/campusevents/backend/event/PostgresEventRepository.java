@@ -1,5 +1,3 @@
-
-
 package com.campusevents.backend.event;
 
 import org.springframework.context.annotation.Profile;
@@ -9,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -38,41 +37,53 @@ public class PostgresEventRepository
                    registration_closes_at,
                    starts_at,
                    ends_at,
-                   cancellation_deadline
+                   cancellation_deadline,
+                   reserved_group,
+                   reserved_capacity,
+                   reservation_release_at
             FROM events
             """;
 
     private static final RowMapper<Event> EVENT_ROW_MAPPER =
-            (rs, rowNum) -> Event.restore(
-                    rs.getLong("id"),
-                    rs.getLong("organizer_id"),
-                    rs.getString("title"),
-                    rs.getString("description"),
-                    rs.getInt("capacity"),
-                    rs.getObject(
-                            "registration_opens_at",
-                            OffsetDateTime.class
-                    ).toInstant(),
-                    rs.getObject(
-                            "registration_closes_at",
-                            OffsetDateTime.class
-                    ).toInstant(),
-                    rs.getObject(
-                            "starts_at",
-                            OffsetDateTime.class
-                    ).toInstant(),
-                    rs.getObject(
-                            "ends_at",
-                            OffsetDateTime.class
-                    ).toInstant(),
-                    rs.getObject(
-                            "cancellation_deadline",
-                            OffsetDateTime.class
-                    ).toInstant(),
-                    EventStatus.valueOf(
-                            rs.getString("status")
-                    )
-            );
+            (rs, rowNum) -> {
+                OffsetDateTime releaseAt = rs.getObject(
+                        "reservation_release_at",
+                        OffsetDateTime.class
+                );
+                return Event.restore(
+                        rs.getLong("id"),
+                        rs.getLong("organizer_id"),
+                        rs.getString("title"),
+                        rs.getString("description"),
+                        rs.getInt("capacity"),
+                        rs.getObject(
+                                "registration_opens_at",
+                                OffsetDateTime.class
+                        ).toInstant(),
+                        rs.getObject(
+                                "registration_closes_at",
+                                OffsetDateTime.class
+                        ).toInstant(),
+                        rs.getObject(
+                                "starts_at",
+                                OffsetDateTime.class
+                        ).toInstant(),
+                        rs.getObject(
+                                "ends_at",
+                                OffsetDateTime.class
+                        ).toInstant(),
+                        rs.getObject(
+                                "cancellation_deadline",
+                                OffsetDateTime.class
+                        ).toInstant(),
+                        EventStatus.valueOf(
+                                rs.getString("status")
+                        ),
+                        rs.getString("reserved_group"),
+                        rs.getInt("reserved_capacity"),
+                        releaseAt == null ? null : releaseAt.toInstant()
+                );
+            };
 
     @Override
     public Event save(Event event) {
@@ -97,9 +108,12 @@ public class PostgresEventRepository
                     registration_closes_at,
                     starts_at,
                     ends_at,
-                    cancellation_deadline
+                    cancellation_deadline,
+                    reserved_group,
+                    reserved_capacity,
+                    reservation_release_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """;
 
@@ -120,7 +134,10 @@ public class PostgresEventRepository
                 event.getEndsAt()
                         .atOffset(ZoneOffset.UTC),
                 event.getCancellationDeadline()
-                        .atOffset(ZoneOffset.UTC)
+                        .atOffset(ZoneOffset.UTC),
+                event.getReservedGroup(),
+                event.getReservedCapacity(),
+                toOffsetDateTime(event.getReservationReleaseAt())
         );
 
         if (id == null) {
@@ -146,7 +163,10 @@ public class PostgresEventRepository
                     registration_closes_at = ?,
                     starts_at = ?,
                     ends_at = ?,
-                    cancellation_deadline = ?
+                    cancellation_deadline = ?,
+                    reserved_group = ?,
+                    reserved_capacity = ?,
+                    reservation_release_at = ?
                 WHERE id = ?
                 """;
 
@@ -166,6 +186,9 @@ public class PostgresEventRepository
                         .atOffset(ZoneOffset.UTC),
                 event.getCancellationDeadline()
                         .atOffset(ZoneOffset.UTC),
+                event.getReservedGroup(),
+                event.getReservedCapacity(),
+                toOffsetDateTime(event.getReservationReleaseAt()),
                 event.getId()
         );
 
@@ -176,6 +199,10 @@ public class PostgresEventRepository
         }
 
         return event;
+    }
+
+    private static OffsetDateTime toOffsetDateTime(Instant instant) {
+        return instant == null ? null : instant.atOffset(ZoneOffset.UTC);
     }
 
     @Override

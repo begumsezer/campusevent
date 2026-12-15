@@ -21,7 +21,9 @@ public class Event {
     private Instant endsAt;
     private Instant cancellationDeadline;
     private volatile EventStatus status;
-
+    private String reservedGroup;
+    private int reservedCapacity;
+    private Instant reservationReleaseAt;
     public Event(
             Long id,
             Long organizerId,
@@ -89,6 +91,79 @@ public class Event {
 
         return event;
     }
+
+
+    static Event restore(
+         Long id,
+         Long organizerId,
+         String title,
+         String description,
+         int capacity,
+         Instant registrationOpensAt,
+         Instant registrationClosesAt,
+         Instant startsAt,
+         Instant endsAt,
+         Instant cancellationDeadline,
+         EventStatus status,
+         String reservedGroup,
+         int reservedCapacity,
+         Instant reservationReleaseAt) {
+
+     Event event = restore(
+             id,
+             organizerId,
+             title,
+             description,
+             capacity,
+             registrationOpensAt,
+             registrationClosesAt,
+             startsAt,
+             endsAt,
+             cancellationDeadline,
+             status
+     );
+     event.reservedGroup = reservedGroup;
+     event.reservedCapacity = reservedCapacity;
+     event.reservationReleaseAt = reservationReleaseAt;
+     return event;
+ }
+
+ public synchronized void configureReservedCapacity(
+         String reservedGroup,
+         Integer reservedSeats,
+         Integer reservedPercentage,
+         Instant reservationReleaseAt) {
+
+     if (status == EventStatus.CANCELLED || status == EventStatus.COMPLETED) {
+         throw new IllegalStateException(
+                 "Reserved capacity cannot be configured for cancelled or completed events."
+         );
+     }
+
+     int resolvedSeats = ReservedCapacityPolicy.resolveReservedSeats(
+             this.capacity,
+             reservedSeats,
+             reservedPercentage
+     );
+
+     ReservedCapacityPolicy.validate(
+             this.capacity,
+             reservedGroup,
+             resolvedSeats,
+             reservationReleaseAt,
+             this.startsAt
+     );
+
+     if (resolvedSeats == 0) {
+         this.reservedGroup = null;
+         this.reservedCapacity = 0;
+         this.reservationReleaseAt = null;
+     } else {
+         this.reservedGroup = reservedGroup.trim();
+         this.reservedCapacity = resolvedSeats;
+         this.reservationReleaseAt = reservationReleaseAt;
+     }
+ }
 
     public synchronized void update(
             String title,
@@ -227,6 +302,11 @@ public class Event {
             return false;
         }
 
+        if (newCapacity < this.reservedCapacity) {
+         throw new IllegalArgumentException(
+                 "Event capacity cannot be reduced below reserved capacity."
+         );
+     }
         this.capacity = newCapacity;
 
         return true;
@@ -338,4 +418,15 @@ public class Event {
     public void setId(Long id) {
         this.id = id;
     }
+    public String getReservedGroup() {
+     return reservedGroup;
+    }
+
+    public int getReservedCapacity() {
+        return reservedCapacity;
+    }
+
+    public Instant getReservationReleaseAt() {
+       return reservationReleaseAt;
+     }
 }

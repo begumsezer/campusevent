@@ -3,6 +3,7 @@ package com.campusevents.backend.registration;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -14,10 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.campusevents.backend.audit.AuditLogService;
+import com.campusevents.backend.auth.User;
+import com.campusevents.backend.auth.UserRepository;
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventRepository;
 import com.campusevents.backend.event.EventSnapshot;
 import com.campusevents.backend.event.EventStatus;
+import com.campusevents.backend.event.ReservedCapacityPolicy;
 import com.campusevents.backend.notification.NotificationStore;
 import com.campusevents.registration.DuplicateRegistrationException;
 import com.campusevents.registration.Registration;
@@ -41,6 +45,12 @@ public class RegistrationService {
         private RegistrationTransactions transactions;
         private NotificationStore notifications;
         private AuditLogService auditLogService;
+        private UserRepository userRepository;
+
+        @Autowired(required = false)
+        void enableUserLookup(UserRepository userRepository) {
+                this.userRepository = userRepository;
+        }
 
         @Autowired(required = false)
         void enablePersistence(RegistrationTransactions transactions, NotificationStore notifications) {
@@ -129,22 +139,41 @@ public class RegistrationService {
                         long remainingOccupied = WaitlistPolicy.occupiedCount(eventRegistrations) - 1;
                         var queue = WaitlistPolicy.queue(eventRegistrations);
                         if (capacity != null && remainingOccupied < capacity && !queue.isEmpty()) {
-                                Registration promoted = queue.getFirst().withStatus(RegistrationStatus.CONFIRMED);
-                                registrations.updateStatuses(List.of(cancelled, promoted));
-                                recordAudit(actorId, actionType, current.id(), current.status(),
-                                                RegistrationStatus.CANCELLED, now);
-                                recordAudit(actorId, "WAITLIST_PROMOTED", promoted.id(),
-                                                RegistrationStatus.WAITLISTED, RegistrationStatus.CONFIRMED, now);
-                                notifyStudent(promoted.studentId(), "WAITLIST_PROMOTION",
-                                                "Your waiting-list registration for event #" + current.eventId()
-                                                                + " is now confirmed.");
-                                return;
+                                EventSnapshot event = events.findById(current.eventId());
+                                long remainingEligible = event.hasReservedCapacity()
+                                                ? eligibleOccupiedCount(eventRegistrations, event.reservedGroup())
+                                                                - (ReservedCapacityPolicy.isEligibleMember(
+                                                                                event.reservedGroup(),
+                                                                                studentGroupOf(current.studentId())) ? 1 : 0)
+                                                : 0;
+                                Registration nextEligible = event.hasReservedCapacity()
+                                                ? queue.stream()
+                                                                .filter(candidate -> ReservedCapacityPolicy.canOccupySeat(
+                                                                                event,
+                                                                                studentGroupOf(candidate.studentId()),
+                                                                                remainingOccupied,
+                                                                                remainingEligible,
+                                                                                now))
+                                                                .findFirst()
+                                                                .orElse(null)
+                                                : queue.getFirst();
+                                if (nextEligible != null) {
+                                        Registration promoted = nextEligible.withStatus(RegistrationStatus.CONFIRMED);
+                                        registrations.updateStatuses(List.of(cancelled, promoted));
+                                        recordAudit(actorId, actionType, current.id(), current.status(),
+                                                        RegistrationStatus.CANCELLED, now);
+                                        recordAudit(actorId, "WAITLIST_PROMOTED", promoted.id(),
+                                                        RegistrationStatus.WAITLISTED, RegistrationStatus.CONFIRMED, now);
+                                        notifyStudent(promoted.studentId(), "WAITLIST_PROMOTION",
+                                                        "Your waiting-list registration for event #" + current.eventId()
+                                                                        + " is now confirmed.");
+                                        return;
+                                }
                         }
                 }
                 registrations.save(cancelled);
                 recordAudit(actorId, actionType, current.id(), current.status(), RegistrationStatus.CANCELLED, now);
         }
-
         private boolean isEligibleForPromotion(Registration current, Instant startsAt, Instant now) {
                 return current.status() == RegistrationStatus.CONFIRMED
                                 && now.isBefore(startsAt.minus(PROMOTION_CUTOFF));
@@ -181,16 +210,79 @@ public class RegistrationService {
                 EventSnapshot event = events.findById(eventId);
                 rejectIfOutsideRegistrationWindow(event);
                 rejectIfAlreadyRegistered(eventId, studentId);
-                long occupied = WaitlistPolicy.occupiedCount(registrations.findByEventId(eventId));
-                if (occupied >= event.capacity()) {
-                        // B10 owns the waiting list. A full event joins it instead of creating another CONFIRMED registration.
-                        Registration waitlisted = waitlist.joinWaitlist(eventId, event.capacity(), studentId);
-                        return new RegistrationResult(waitlisted, 0);
-                }
+                Instant now = clock.instant();
+                List<Registration> eventRegistrations = registrations.findByEventId(eventId);
+                long occupied = WaitlistPolicy.occupiedCount(eventRegistrations);
+                long eligibleOccupied = event.hasReservedCapacity()
+                                ? eligibleOccupiedCount(eventRegistrations, event.reservedGroup())
+                                : 0;
+                String studentGroup = event.hasReservedCapacity() ? studentGroupOf(studentId) : null;
+                if (!ReservedCapacityPolicy.canOccupySeat(event, studentGroup, occupied, eligibleOccupied, now)) {
+                     Registration waitlisted = occupied >= event.capacity()
+                                     ? waitlist.joinWaitlist(eventId, event.capacity(), studentId)
+                                     : registrations.save(Registration.newRegistration(
+                                                     eventId, studentId, RegistrationStatus.WAITLISTED, now));
+                     int remainingSeats = Math.max(0, event.capacity() - (int) occupied);
+                     return new RegistrationResult(waitlisted, remainingSeats);
+             }
                 Registration registration = registrations.save(Registration.newRegistration(
-                                eventId, studentId, RegistrationStatus.CONFIRMED, clock.instant()));
+                                eventId, studentId, RegistrationStatus.CONFIRMED, now));
                 int remainingSeats = event.capacity() - (int) occupied - 1;
                 return new RegistrationResult(registration, remainingSeats);
+        }
+
+        @Transactional
+        public List<Registration> releaseUnusedReservedSeats(Long eventId) {
+                return forEvent(eventId, () -> {
+                        eventRepository.findByIdForUpdate(eventId);
+                        EventSnapshot event = events.findById(eventId);
+                        Instant now = clock.instant();
+                        if (!event.hasReservedCapacity()
+                                        || now.isBefore(event.reservationReleaseAt())
+                                        || !now.isBefore(event.startsAt().minus(PROMOTION_CUTOFF))) {
+                                return List.of();
+                        }
+                        List<Registration> eventRegistrations = registrations.findByEventId(eventId);
+                        long occupied = WaitlistPolicy.occupiedCount(eventRegistrations);
+                        int freeSeats = Math.max(0, event.capacity() - (int) occupied);
+                        if (freeSeats == 0) {
+                                return List.of();
+                        }
+                        var queue = WaitlistPolicy.queue(eventRegistrations);
+                        int promoteCount = Math.min(freeSeats, queue.size());
+                        if (promoteCount == 0) {
+                                return List.of();
+                        }
+                        List<Registration> promotedList = new ArrayList<>();
+                        for (int i = 0; i < promoteCount; i++) {
+                                promotedList.add(queue.get(i).withStatus(RegistrationStatus.CONFIRMED));
+                        }
+                        registrations.updateStatuses(promotedList);
+                        for (Registration promoted : promotedList) {
+                                recordAudit(promoted.studentId(), "WAITLIST_PROMOTED", promoted.id(),
+                                                RegistrationStatus.WAITLISTED, RegistrationStatus.CONFIRMED, now);
+                                notifyStudent(promoted.studentId(), "WAITLIST_PROMOTION",
+                                                "Your waiting-list registration for event #" + eventId + " is now confirmed.");
+                        }
+                        return promotedList;
+                });
+        }
+
+        private String studentGroupOf(Long studentId) {
+                if (userRepository == null || studentId == null) {
+                        return null;
+                }
+                return userRepository.findById(studentId)
+                                .map(User::getStudentGroup)
+                                .orElse(null);
+        }
+
+        private long eligibleOccupiedCount(List<Registration> eventRegistrations, String reservedGroup) {
+                return eventRegistrations.stream()
+                                .filter(r -> r.status() != RegistrationStatus.CANCELLED
+                                                && r.status() != RegistrationStatus.WAITLISTED)
+                                .filter(r -> ReservedCapacityPolicy.isEligibleMember(reservedGroup, studentGroupOf(r.studentId())))
+                                .count();
         }
 
         private void rejectIfOutsideRegistrationWindow(EventSnapshot event) {
