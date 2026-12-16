@@ -1,0 +1,54 @@
+name: Final release
+on:
+  push:
+    tags: [v1.0.0]
+
+permissions:
+  contents: write
+  packages: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify successful main CI for tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id=$(gh run list --workflow ci.yml --branch main --commit "$GITHUB_SHA" --event push --status success --json databaseId --jq '.[0].databaseId')
+          test -n "$run_id" && test "$run_id" != null
+          gh run download "$run_id" --name backend-reports --dir ci-evidence
+          report=$(find ci-evidence -name jacoco.xml -print -quit)
+          test -n "$report"
+          python3 scripts/check-core-coverage.py "$report"
+      - name: Build and check release images
+        run: |
+          set -euo pipefail
+          export BACKEND_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-backend:${GITHUB_REF_NAME}"
+          export FRONTEND_IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}-frontend:${GITHUB_REF_NAME}"
+          docker compose up --build -d --wait --wait-timeout 180
+          curl --fail --show-error http://127.0.0.1:8088/health
+      - name: Retain deployment logs
+        if: always()
+        run: docker compose logs --no-color > deployment.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-deployment-evidence
+          path: |
+            deployment.log
+            ci-evidence/
+      - name: Publish images and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "ghcr.io/${GITHUB_REPOSITORY,,}-backend:${GITHUB_REF_NAME}"
+          docker push "ghcr.io/${GITHUB_REPOSITORY,,}-frontend:${GITHUB_REF_NAME}"
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title 'Campus Event v1.0.0' --notes-file docs/release/v1.0.0.md
+          fi

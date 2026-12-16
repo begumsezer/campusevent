@@ -13,7 +13,33 @@ and register. When an event is full, students can join its waiting list.
 The frontend uses React, TypeScript, and Vite. The backend uses Java 21,
 Spring Boot, Spring Security with JWT, PostgreSQL, and Flyway.
 
-## Run locally
+## Run the complete application with Docker Compose
+
+Start Docker Desktop or Docker Engine with Compose installed. Clone this
+repository, then run these commands from its root in PowerShell:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up --build -d --wait
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:8088/health
+```
+
+On Bash, create the local settings with `cp -n .env.example .env` and verify
+health with `curl --fail http://127.0.0.1:8088/health`.
+
+Open [the local app](http://127.0.0.1:8088). The demo student account is
+`student1@example.com` with password `Password123!`. Compose starts the
+frontend, Spring Boot backend, and PostgreSQL. Flyway initializes a clean
+database on startup. PostgreSQL data persists in the `campus-db` volume
+across `docker compose down` and subsequent starts.
+
+If a port is in use, set `APP_PORT` or `POSTGRES_PORT` in the root `.env` file.
+The example values are synthetic local defaults. Keep deployment credentials
+outside the repository.
+
+## Run the frontend and backend directly
+
 
 Install Java 21, Node.js 22.12 or newer, and PostgreSQL. Use a fresh local
 PostgreSQL database and a user that can create tables in it. The commands below
@@ -22,7 +48,7 @@ use PowerShell, with both terminals starting at the repository root.
 ### Backend
 
 To use Docker for the local database, start Docker Desktop and run
-`docker compose up -d --wait` from the repository root. The Compose database
+`docker compose up -d --wait postgres` from the repository root. The Compose database
 listens on `127.0.0.1:55432`. Use
 `DB_URL=jdbc:postgresql://localhost:55432/campusevents`, `DB_USER=campus`,
 and `DB_PASSWORD=campus_dev` in `backend/.env` for this development database.
@@ -90,3 +116,5 @@ GitHub Actions runs the backend and frontend checks defined in
 
 - [Frontend TDD log](frontend/docs/tdd/registration-tdd.md)
 - [Prototype stakeholder feedback](frontend/docs/stakeholder-feedback.md)
+
+- [B2 release and test evidence index](docs/release/B2-evidence.md)
