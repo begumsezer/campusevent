@@ -1,0 +1,25 @@
+
+     ✓ registration created
+
+     checks.........................: 100.00% 39313 out of 39313
+     data_received..................: 19 MB   62 kB/s
+     data_sent......................: 14 MB   46 kB/s
+     http_req_blocked...............: avg=13.92µs  min=1.97µs   med=6.28µs   max=28.8ms   p(90)=14.48µs  p(95)=17.24µs
+     http_req_connecting............: avg=1.66µs   min=0s       med=0s       max=28.75ms  p(90)=0s       p(95)=0s
+     http_req_duration..............: avg=30.82ms  min=7.72ms   med=25.81ms  max=473.09ms p(90)=55.73ms  p(95)=67.33ms
+       { expected_response:true }...: avg=30.82ms  min=7.72ms   med=25.81ms  max=473.09ms p(90)=55.73ms  p(95)=67.33ms
+     ✓ { operation:registration }...: avg=30.7ms   min=7.72ms   med=25.77ms  max=237.04ms p(90)=55.53ms  p(95)=66.93ms
+     http_req_failed................: 0.00%   0 out of 39364
+     ✓ { operation:registration }...: 0.00%   0 out of 39313
+     http_req_receiving.............: avg=87.62µs  min=12.45µs  med=71µs     max=58.71ms  p(90)=127.57µs p(95)=164.44µs
+     http_req_sending...............: avg=41.93µs  min=5.35µs   med=20.89µs  max=22.96ms  p(90)=66.99µs  p(95)=111.52µs
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=30.69ms  min=7.64ms   med=25.68ms  max=414.33ms p(90)=55.58ms  p(95)=67.19ms
+     http_reqs......................: 39364   128.432152/s
+     iteration_duration.............: avg=381.65ms min=357.97ms med=376.65ms max=598.59ms p(90)=406.75ms p(95)=417.98ms
+     iterations.....................: 39313   128.265755/s
+     registration_errors............: 0.00%   0 out of 39313
+     registration_latency...........: avg=30.7ms   min=7.72ms   med=25.77ms  max=237.04ms p(90)=55.53ms  p(95)=66.93ms
+     registration_requests..........: 39313   128.265755/s
+     vus............................: 50      min=0              max=50
+     vus_max........................: 50      min=50             max=50

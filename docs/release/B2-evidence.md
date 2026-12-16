@@ -1,4 +1,16 @@
 # B2 evidence index
+Tracking: [SCRUM-63 · B28 installation, rollback and process improvements](https://cbusofteng.atlassian.net/browse/SCRUM-63)
+
+## Local verification environment
+
+- Source baseline: `f20e578`. Previous main commit used for the rehearsal: `fc03400`.
+- Windows host with Intel Core i7-11800H, 8 physical cores and 16 logical processors.
+- Docker Desktop Linux engine 29.6.1 and Docker Compose 5.2.0. Docker exposed 16 CPUs and approximately 7.6 GiB RAM.
+- PostgreSQL 16.14, Java 21, Node.js 22 build image, and k6 0.57.0.
+- Isolated `campusb2` Compose project. The application used port 18088 and PostgreSQL used port 55442 on the host.
+- k6 connected to the frontend over the Compose network. The frontend proxied registration requests to Spring Boot.
+- The baseline Compose configuration started one service. The updated configuration started three services and verified health through the frontend.
+
 
 ## Independent installation
 
@@ -7,7 +19,7 @@ date, OS, Docker version, commit, commands attempted, startup result, health res
 and whether the demo student could sign in. Attach a screenshot or terminal output.
 The participant should run the guide independently. Record any help or missing step.
 
-Status: pending an independent participant's evidence.
+Status: skipped at the submitter's request. The local rehearsal is recorded separately.
 
 ## Performance procedure
 
@@ -43,6 +55,8 @@ The target is at most 600 seconds.
 
 ## Sprint Review and Retrospective
 
+Status: retrospective evidence was skipped at the submitter's request. The Sprint Review record was unavailable.
+
 Attach the actual Sprint Review and Retrospective records, including participants
 and decisions. For the second improvement, record the retrospective decision,
 baseline measurement, implementation, follow-up measurement, and conclusion.
@@ -56,3 +70,14 @@ team's recorded decision.
 - Publish only after the installation, performance, coverage, rollback, and critical
   defect checks have been reviewed. The release workflow uses a `v1.0.0` tag on
   a commit with successful main CI and verifies the core line coverage threshold.
+
+## Local results
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Clean Compose install | All three services healthy. Flyway migrations and demo student sign-in succeeded. | [Services](evidence/compose-services.jsonl), [Health](evidence/deployment-health.json), [Deployment log](evidence/deployment.log), [Sign-in](evidence/demo-login.txt) |
+| k6 registration test | 1,000 synthetic events and 10,000 synthetic users. 50 VUs for five minutes. 39,313 successful requests at 128.27 requests/s, with p95 at 66.93 ms and 0 unexpected errors. Both thresholds passed. | [Run log](evidence/k6-run.log), [Metrics](evidence/k6-summary.json) |
+| Rollback rehearsal | Previous main commit fc03400 restored to UP in 18.81 seconds. The database retained all 39,321 registrations. Candidate images were restored afterwards. The repository had no previous release tag. | [Rollback result](evidence/rollback.json), [Persistence check](evidence/rollback-persistence.txt) |
+| Local CI commands | 251 backend tests and 22 frontend tests passed. Core line coverage was 93.07%. Frontend lint and build passed. | [Results](evidence/local-tests.txt) |
+
+GitHub Actions on main, GHCR publication, the v1.0.0 tag and release, and the final critical defect review remain pending.

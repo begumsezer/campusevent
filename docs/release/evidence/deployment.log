@@ -1,0 +1,9 @@
+backend-1  | 2026-12-16T17:06:22.196Z  INFO 1 --- [backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://postgres:5432/campusevents (PostgreSQL 16.14)
+backend-1  | 2026-12-16T17:06:22.384Z  INFO 1 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+backend-1  | 2026-12-16T17:06:22.415Z  INFO 1 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - init schema"
+backend-1  | 2026-12-16T17:06:22.510Z  INFO 1 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - notification outbox"
+backend-1  | 2026-12-16T17:06:22.537Z  INFO 1 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - audit entries action type"
+backend-1  | 2026-12-16T17:06:22.559Z  INFO 1 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - reserved capacity"
+backend-1  | 2026-12-16T17:06:22.588Z  INFO 1 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" with repeatable migration "seed dev data"
+backend-1  | 2026-12-16T17:06:22.625Z  INFO 1 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 5 migrations to schema "public", now at version v4 (execution time 00:00.121s)
+backend-1  | 2026-12-16T17:06:26.182Z  INFO 1 --- [backend] [           main] c.c.backend.BackendApplication           : Started BackendApplication in 8.142 seconds (process running for 8.982)

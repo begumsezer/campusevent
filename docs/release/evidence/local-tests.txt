@@ -1,0 +1,4 @@
+[INFO] Tests run: 251, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+Core line coverage: 551/592 (93.07%)
+Frontend: 22 passed; lint and production build passed.
