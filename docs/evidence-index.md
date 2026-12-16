@@ -1,0 +1,197 @@
+# Evidence Index
+
+Single entry point for the evidence of the *Campus Event Registration & Waiting List* project.
+Live artifacts are linked rather than copied. Keep this page up to date at every checkpoint
+(weeks 2, 4, 6) and update it instead of creating new copies.
+
+- **Release tag / source revision used for assessment:** TODO (fill in at final delivery). When this page was drafted, `main` was at `04d1dd2` (merge of PR #28, branch `b2-final`, CI run 85); the repository also has a workflow named "Final release" (`release.yml`), not yet reviewed.
+- **Instructor access verified on:** TODO (date) — repository, Jira board, Confluence/docs
+- **Last updated:** 2026-12-16 by Begüm Sezer (drafted from the repository state; items marked TODO could not be verified)
+
+## 1. Repository and tooling
+
+| Item | Link |
+|---|---|
+| Repository | https://github.com/begumsezer/campusevent |
+| Jira project (key `SCRUM`, backlog B01–B29, epics SCRUM-7 … SCRUM-15) | https://cbusofteng.atlassian.net/browse/SCRUM-15 (epic "Process, Quality Assurance and Evidence"); work items e.g. [SCRUM-19](https://cbusofteng.atlassian.net/browse/SCRUM-19), [SCRUM-34](https://cbusofteng.atlassian.net/browse/SCRUM-34) |
+| Documentation space | Confluence space "Campus Event Registration & Waiting List": https://cbusofteng.atlassian.net/wiki/spaces/CERWL/overview; repository `docs/` |
+| CI workflow (pipeline as code) | `.github/workflows/ci.yml` (jobs: `secrets`, `backend`, `frontend`, `package`) |
+| Secret scan configuration | `.gitleaks.toml` |
+| Branch ruleset `main-protection` (Active, no bypass actors, targets `main`) | https://github.com/begumsezer/campusevent/settings/rules/28785963 — rules on: restrict deletions, block force pushes, require a pull request before merging with **1 required approval**, require status checks to pass (**`frontend`** and **`backend`**, GitHub Actions). Visible to repository admins only; add a screenshot for the instructor. Created 29 November 2026 (per the team); TODO: confirm in the ruleset history when each rule was switched on |
+
+## 2. Requirements, models and traceability
+
+| Item | Link | Status |
+|---|---|---|
+| SRS (stakeholder elicitation E1–E3, UR/SR/BR/NFR, traceability matrix, business rules, state transitions, ADRs, review log) | `docs/SOFTWARE REQUIREMENTS SPECIFICATION.docx` (added by Emine Çetin, 2026-12-03) | v1.0, review table shows all seven reviewers "Approved" on 03 December 2026 |
+| SRS v1.0 baseline page (Confluence, approved 03 Dec 2026, Jira SCRUM-18) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/2621458/Software+Requirements+Specification+SRS+v1.0+Baseline | v1.0 |
+| Class diagrams (domain model, services) and use case diagram | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/2621441/Initial+UML+Models+v1.0+Baseline (author Mustafa Furkan Yılmaz, consolidated by Emine Çetin) | v1.0 |
+| Client / simulated-client feedback records | SRS section 1.1 (E1 stakeholder interview, Q-1 … Q-9 decisions); prototype feedback: `frontend/docs/stakeholder-feedback.md`; weekly customer feedback record: TODO (no Confluence page found) | partly done |
+| Independent requirement review | SRS review findings RF-01 … RF-07 and reviewer approval table | done in SRS; TODO confirm a reviewer outside the author group is acceptable to the instructor |
+| Decision records | SRS section 12.4: ADR-1 pessimistic locking, ADR-2 modular monolith, ADR-3 injected `java.time.Clock`, ADR-4 expand/contract migrations | done |
+| Story acceptance criteria (Given–When–Then) | TODO (SRS says "[TO BE ADDED: Jira link]") | open |
+| Clickable prototype | TODO (SRS says "[TO BE ADDED: Figma link]") | open |
+
+## 3. Process records (Scrum)
+
+| Item | Link |
+|---|---|
+| Team working agreement and Definition of Done | `docs/working-agreement.md` (PR #13, merged 2026-12-08) |
+| Sprint planning and sprint evidence items | Jira [SCRUM-16](https://cbusofteng.atlassian.net/browse/SCRUM-16) B01 Done, [SCRUM-17](https://cbusofteng.atlassian.net/browse/SCRUM-17) B02 Scrum roles and working agreements Done, [SCRUM-37](https://cbusofteng.atlassian.net/browse/SCRUM-37) B14 Sprint evidence, review and release Done, [SCRUM-49](https://cbusofteng.atlassian.net/browse/SCRUM-49) B22 Sprint 2 evidence and interim report (To Do; sub-tasks [SCRUM-50](https://cbusofteng.atlassian.net/browse/SCRUM-50) update TDD, defect, change and risk logs, [SCRUM-51](https://cbusofteng.atlassian.net/browse/SCRUM-51) collect Sprint 2 evidence), [SCRUM-64](https://cbusofteng.atlassian.net/browse/SCRUM-64) B29 final release (Product Backlog) |
+| Sprint 1 Review and Retrospective | TODO (no Confluence page found; the CERWL space only has the template "Şablon - Toplantı notları") |
+| Sprint 2 Review and Retrospective | TODO (same) |
+| Sprint 3 Review and Retrospective | TODO (same) |
+| Daily Scrum notes (or documented adaptation) | TODO (no page found) |
+| Risk register (owner, likelihood, impact, mitigation) | DRAFT page: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/7602177/Risk+Register (R-1..R-8 from plan plus R-9..R-12; statuses to be confirmed by the team; first review at Sprint 2 Review is TODO; SCRUM-50 is the card) |
+| Process improvements with before/after evidence (need at least 2) | see section 9 |
+
+## 4. Changes (change log)
+
+Change log: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/98332/Change+Log (last edited 2026-12-14). At least two meaningful changes are required, one of them affecting an already implemented rule. Only real changes are listed; statuses are copied from the page.
+
+| Change ID | Requested by | Affected requirements | Decision / status on the page | Implementation | Link |
+|---|---|---|---|---|---|
+| CR-01 (full event joins waiting list instead of 409 EVENT_FULL; changes the already implemented B09 full-event rule) | Emine Çetin (SCRUM-33) | BR-2, B09 full-event criterion, SCRUM-33 / BR-4 | **Under Review**, decision maker and date empty; the page says not to mark it Approved until the team confirms | SCRUM-32, PR #2, commit `ec45823`; RegistrationServiceTest 12 tests passed | https://github.com/begumsezer/campusevent/pull/2 |
+| CR-02 (numeric-only event IDs to remove ambiguous mapping) | Göktuğ Kayacı | UR-5, SR-12 | Done; decision date "Pending formal approval" | SCRUM-30 / B07 | PR link on the page is a title only (TODO) |
+| CR-3 (attendance, event cancellation, capacity changes, PostgreSQL event persistence) | Göktuğ Kayacı | UR-1, SR-13, SR-15, SR-16, NFR-1, NFR-6 | Done, 08 Dec 2026; "final team review pending" | PRs #16, #18, #19, #20 | https://github.com/begumsezer/campusevent/pull/18 |
+| CR-4 (organizer dashboard and CSV export) | Göktuğ Kayacı | UR-6, UR-7, SR-14, SR-16, NFR-6 | Done, 14 Dec 2026; "formal peer approval pending" | SCRUM-59 / B26, PR #26 | https://github.com/begumsezer/campusevent/pull/26 |
+| Reserved group capacity (called CR-1 in the SRS and in the `V4` migration comment) | Stakeholder change (SRS 6.3) | BR-9, capacity rule | No page entry yet; `docs/b21-test-environment.md` says it still needed customer approval on 2026-12-09 | Jira SCRUM-52 / B23; PR #27, commit `7f2d644` | https://github.com/begumsezer/campusevent/pull/27 |
+| CR-2 in SRS / Jira (SCRUM-58 "B25 — Analyze and Implement Change Request CR-2", In Progress) | TODO | TODO | No page entry yet | In progress | https://cbusofteng.atlassian.net/browse/SCRUM-58 |
+
+Note: the Confluence page numbers changes CR-01 … CR-4, while the SRS, Jira and code comments use CR-1 for reserved capacity and CR-2 for SCRUM-58. The numbering must be unified before the assessment.
+
+## 5. TDD examples (at least max(5, team size) = 6 cycles, every member at least one)
+
+Each cycle needs: work item ID, test description, Red revision with failure output, Green revision
+with passing output, Refactor revision (or short note that none was useful), and why the Red
+failure shows missing behavior. Red revisions are preserved as tags (`tdd/<ID>-red`).
+Commit hashes below were read from the repository history. The team's TDD Evidence Log is https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/66003/TDD+Evidence+Log (six cycles TDD-1 … TDD-06, last edited 2026-12-15); failure outputs are quoted from it where it has them.
+The log itself says a failure caused by compilation or environment problems is not valid Red evidence, and Red must be a test written before the code. Under that rule TDD-3 (Göktuğ, B18/B19: compilation failure) and TDD-5 (Göktuğ, B26: CI context failure, no test-first Red commit) are weak, and TDD-02 (Buse) has no separate Red/Green commits. The rows below mark this.
+
+| # | Work item | Member | Red (tag / commit + failure output) | Green (commit + passing output) | Refactor | Link |
+|---|---|---|---|---|---|---|
+| 1 (TDD-1) | SCRUM-29 / B06 event validation (UR-5, SR-9) | Göktuğ Kayacı | `1378634`; 9 event tests, 6 failed: "Expected java.lang.IllegalArgumentException to be thrown, but nothing was thrown" (backend 71 run, 65 passed, 6 failed). No `tdd/` tag yet (TODO) | `862aeb8`; 9/9 passed, CI green | `774347d` (`validateCapacity()`, `validateDates()`) | Jira [SCRUM-29](https://cbusofteng.atlassian.net/browse/SCRUM-29) |
+| 2 (TDD-02) | SCRUM-31 / SCRUM-36 B08 / B13 frontend registration eligibility (UR-1, SR-3, BR-3) | Buse Demirbaş | Screenshot `TDD-01-RED.png`: expected false, actual true. No separate Red commit | `TDD-02-GREEN.png`, implementation in `f52e9af`; no separate Green commit | `TDD-03-REFACTOR.png`; 16/16 tests, no separate Refactor commit | `frontend/docs/tdd/registration-tdd.md`, PR #4 |
+| 3 (TDD-04) | SCRUM-41 / B16 waiting-list promotion and capacity protection (BR-2, BR-5, BR-6) | Emine Çetin | tag not created; `4554fb7`; RegistrationServiceTest 22 run, 1 failure `expected: WAITLISTED but was: CONFIRMED`, 1 error `422 ... This registration can no longer be cancelled.` | `b832525`; 22/22 passed | `ad81ec2`; 47/47 passed | PR #24 |
+| 4 (TDD-06) | SCRUM-32 / B09 registration rules (BR-1, BR-2, BR-3) | Ece Kılıçaslan | `5ad830f`, `8922889`, `3f1dfc2`, `8d3623c`, `4336ff8`, `d75fb1a`, `cc29162`, `7b6472a` (8 RED commits; failure output is only referenced as "See Evidence", the Evidence section on the page is empty: TODO) | `52fce54`, `fc91c65`, `d945f7d`, `c17b68f`, `2413d74`, `2ab167e`, `f071d57`, `a2d49bd`; `mvnw verify` 56 tests passed | `f69b5c8` | PR #2 (Emine Çetin changes requested, MustafaFurkan0 approved) |
+| 5 (not in Confluence log) | SCRUM-33 / B10 waiting list and queue position | Emine Çetin | tag `tdd/SCRUM-33-red` → `0e23a73`; failure output TODO | `e4a11a0` | `a070143` (FIFO order and 50% limit into `WaitlistPolicy`) | PR #3 |
+| 6 (not in Confluence log) | SCRUM-19 / B04 JwtService and AuthService login with BCrypt | Mustafa Furkan Yılmaz | tags `tdd/B04-SCRUM-19-jwt-red` → `829c712` and `tdd/B04-SCRUM-19-auth-red` → `d7d879f`; failure output TODO | `51c8592`, `5a15266` | `b7dd5d3` (JwtService as Spring bean with injectable Clock) | PR #5 |
+| weak | TDD-3 SCRUM-43 / SCRUM-46 B18 / B19 | Göktuğ Kayacı | Red is a compilation failure (GitHub Actions job 147597936543), which the log's own rule does not accept | 62 tests added | structural refactors | PRs #18, #19, #20 |
+| weak | TDD-5 SCRUM-59 / B26 dashboard and CSV | Göktuğ Kayacı | Red is a CI context failure (job 151507700377, ambiguous `GET /api/organizer/dashboard` mapping), no test-first Red commit | 24 tests added | `f19b970` and follow-ups | PR #26 |
+| open | own TDD cycle | Begüm Sezer | TODO | | | |
+
+Every member needs at least one cycle. Confluence log covers Göktuğ, Buse, Emine and Ece; Mustafa's cycle exists in Git (tags) but is not written in the log; Begüm Sezer has none yet (last row).
+
+Additional required test evidence:
+- [ ] At least 3 integration tests. Candidates in the repository: `AuthControllerIntegrationTest`, `WaitlistIntegrationTest`, `RegistrationPersistenceIntegrationTest`, `RegistrationCancellationIntegrationTest`, `PromotionNotificationIntegrationTest`, `AuditLoggingIntegrationTest`, `DashboardIntegrationTest`, `RegistrationConcurrencyTest` (NFR-1, see `docs/b21-test-environment.md`). TODO: pick and link the three to be assessed.
+- [ ] At least 3 acceptance scenarios (SRS scenarios S-1 … S-3): TODO link to the Given–When–Then criteria
+- [ ] Controlled fault-injection check on one important rule: TODO
+- [ ] Requirement-change test evidence for CR-1: old criterion, approved change, revised tests (`backend/.../event/ReservedCapacityTest.java`), regression run: TODO link
+- [x] Coverage report with scope and exclusions (target 80% line on core packages). Source: JaCoCo 0.8.13 report from the `backend-reports` artifact of a CI run (CI run 81 on `main`, the merge of PR #27, commit `f20e578`: https://github.com/begumsezer/campusevent/actions/runs/49505481700). Newer `main` runs exist (run 85, PR #28), so the figures describe the code at `f20e578`; re-check them at final delivery. Result: whole backend 86.7% line coverage (227 of 1,704 lines missed), 85% instruction, 72% branch.
+  - Core scope (event, registration x2 packages, waitlist, auth, attendance, audit, dashboard): 87.8% line coverage (202 of 1,660 lines missed) — target met.
+  - Per package, line coverage: dashboard 98.5%, audit 95.5%, waitlist 95.1%, attendance 93.0%, `backend.registration` 90.9%, auth 89.3%, `backend.event` 84.4%, `com.campusevents.registration` 71.8%.
+  - Outside core scope / exclusions: `notification` 42.9% (35 lines, simulated e-mail outbox adapter), `com.campusevents.common` 25% (4 lines, hello endpoint), `backend` root application class 33% (3 lines), `backend.common` 100%. Including `notification`, coverage is 86.9%.
+  - Weak points to mention honestly: branch coverage is 60% in auth and 64% in audit; `com.campusevents.registration` (B09 package) is below 80% on lines.
+
+## 6. Continuous integration
+
+| Item | Link |
+|---|---|
+| CI run history | https://github.com/begumsezer/campusevent/actions |
+| Green run with PostgreSQL service container (run #43, PR #14) | https://github.com/begumsezer/campusevent/actions/runs/47676997719 |
+| CI runs on `main`, newest first | run 85 (PR #28) https://github.com/begumsezer/campusevent/actions/runs/49891668646 · run 81 (PR #27) https://github.com/begumsezer/campusevent/actions/runs/49505481700 · run 79 (PR #26) https://github.com/begumsezer/campusevent/actions/runs/49502782082 · run 78 (PR #24) https://github.com/begumsezer/campusevent/actions/runs/49501555372 · run 69 (PR #25) https://github.com/begumsezer/campusevent/actions/runs/48869004215 · run 63 (PR #21) https://github.com/begumsezer/campusevent/actions/runs/48532969514 · run 44 (PR #14) https://github.com/begumsezer/campusevent/actions/runs/48004976965 |
+| Corrected (green) run after the security-related failure | https://github.com/begumsezer/campusevent/actions/runs/46872593024 |
+| JaCoCo reports (artifact `backend-reports` in each run) | see run artifacts |
+| Package job: image build, GHCR publish on `main`, test deployment, `/actuator/health` check | `.github/workflows/ci.yml`, `Dockerfile`, `docker-compose.test.yml`, `docs/b21-test-environment.md` |
+
+**Genuine failed pipeline runs** (at least one, with cause and corrective change), as documented in `docs/b21-test-environment.md`:
+
+| Run | Cause | Corrective change | Link |
+|---|---|---|---|
+| Failed run 1 | After role-based security landed, `WaitlistIntegrationTest` received 401 and `WaitlistControllerTest` lacked a `JwtService` bean | Tests now send a bearer student token and mock `JwtService` | https://github.com/begumsezer/campusevent/actions/runs/46848260223 |
+| Failed run 2 | Same cause, still failing on the follow-up run | same fix | https://github.com/begumsezer/campusevent/actions/runs/46853013601 |
+| Run 41 (`6c9a6f2`, branch `feature/B11-database-setup`) | GitHub reports "Invalid workflow file: .github/workflows/ci.yml#L29, error in your yaml syntax": the new `services`/`env` blocks were indented wrongly, so no job started | Re-indented the workflow and moved the database service and env into the `backend` job (`794417c`); run 43 was green | https://github.com/begumsezer/campusevent/actions/runs/47538773153 |
+| Run 42 (`546cb94`, same branch) | Same invalid-workflow error on the next push | same fix | https://github.com/begumsezer/campusevent/actions/runs/47539581850 |
+
+Runs 41 and 42 are genuine failed runs with a cause and a fix, but they fail before any test runs; the two test-related failures above are the stronger example for the "failed pipeline" requirement.
+
+## 7. Git collaboration and reviews
+
+Every normal feature or bug-fix PR must be reviewed by another member before merging. Source: the closed-PR list on GitHub (screenshot of 2026-12-16) for review status and check counts; "merged by" comes from the merge commits in Git. The list shows only the review state, not the reviewer's name, so the reviewer is named only where the PR page was read (#1, #2, #14).
+
+| PR | Title | Author | Review status on GitHub | Merged by | Notes |
+|---|---|---|---|---|---|
+| #1 | B01: add Spring Boot and React skeleton with CI | begumsezer | Approved by ecekilicaslan15 (2026-12-01) | ecekilicaslan15 | 2 checks passed |
+| #2 | B09: register a student within capacity and the registration window | ecekilicaslan15 | Emine0010 requested changes, MustafaFurkan0 approved (2026-12-02) | Emine Çetin | 2 checks passed; reviewer ran 56 tests locally |
+| #3 | SCRUM-33: Waiting list and queue position | Emine0010 | **Review required**: MustafaFurkan0 requested, no review submitted | Emine0010 (author) | Self-merge without review; 2 checks |
+| #4 | Implement B08 and B13 frontend features with unit tests | busedemirbass | **Review required** | Emine Çetin | 2 checks; 1 comment |
+| #5 | B04-SCRUM-19: Implement User Authentication (JWT & BCrypt) | MustafaFurkan0 | **Review required** | busedemirbass | 2 checks |
+| #6 | fix(SCRUM-19): update waitlist tests for Spring Security | MustafaFurkan0 | **Review required** | MustafaFurkan0 (author) | Fix for the failed pipeline, see section 6 |
+| #7 | B05-SCRUM-20: Role-Based Access Control and Ownership Validation | MustafaFurkan0 | **Review required** | MustafaFurkan0 (author) | 2 checks |
+| #8 | Feature/scrum 29 b06 create and validate events | gktgkayac | **No reviews** (verified on the PR page) | gktgkayac, squash merge as `82a4665` (CI run 30) | 2 checks; 9 commits including the TDD Red/Green/Refactor commits |
+| #9 | B07: Edit and Publish Events | gktgkayac | **Review required** | gktgkayac, squash merge (inferred from CI run 33 on `main`, commit `6bbd5eb`) | 2 checks |
+| #10 | Feature/b06 b07 remaining seats | gktgkayac | **Review required** | gktgkayac, squash merge (inferred from CI run 35, commit `c94bf4e`) | 2 checks |
+| #11 | B09: add the student registration endpoint | ecekilicaslan15 | Approved | busedemirbass | 2 checks |
+| #12 | Integrate B08 and B13 with student backend APIs | busedemirbass | **Review required** | busedemirbass (author) | 2 checks |
+| #13 | B01: add team working agreement | begumsezer | Approved | gktgkayac | 2 checks; 1 comment |
+| #14 | Feature/b11 database setup | begumsezer | MustafaFurkan0: changes requested 2026-12-05, approved 2026-12-08 | MustafaFurkan0 | 2 checks; review found `services`/`env` blocks under the frontend job, fixed in `794417c`; 4 comments |
+| #15 | Codex/b17 student registrations | busedemirbass | Approved | gktgkayac, squash merge (inferred from CI run 58, commit `4ed5ad2`) | 2 checks |
+| #16 | B06-B07: Prepare event management for Sprint 2 | gktgkayac | Approved | ecekilicaslan15 | 2 checks |
+| #17 | B18: Implement organizer attendance management | gktgkayac | Closed, not merged (draft, review required) | n/a | Replaced by #18 |
+| #18 | B18: Synchronize attendance branch with updated main | gktgkayac | Approved | ecekilicaslan15 | 2 checks |
+| #19 | B19: Implement event cancellation and capacity management | gktgkayac | Approved | ecekilicaslan15 | 2 checks |
+| #20 | B18-B19: Add REST API integration tests | gktgkayac | Approved | MustafaFurkan0 | 2 checks; 2 comments |
+| #21 | B21: Persist registrations and prove capacity under concurrency | ecekilicaslan15 | Approved | Emine Çetin | 4 checks |
+| #22 | Document local setup and run PostgreSQL with Docker Compose | busedemirbass | Approved | gktgkayac, squash merge (inferred from CI run 60, commit `c4a9917`) | 2 checks |
+| #23 | Feature/b15 scrum 38 registration cancellation | MustafaFurkan0 | Approved | gktgkayac, squash merge (inferred from CI run 67, commit `2b01771`) | 4 checks; 1 comment |
+| #24 | Feature/scrum 41 waitlist promotion | Emine0010 | Approved | Emine Çetin (author, after approval) | 4 checks; 1 comment |
+| #25 | B20-SCRUM-47: implement persistent audit logging, admin endpoint, and integration tests | MustafaFurkan0 | Approved | MustafaFurkan0 (author, after approval) | 4 checks |
+| #26 | B26: Implement organizer dashboard and CSV export | gktgkayac | Approved | Emine Çetin | 4 checks; 1 comment |
+| #27 | SCRUM-52 (CR-1): Implement configurable reserved-capacity mechanism | Emine0010 | Approved | MustafaFurkan0 | 4 checks; 1 comment |
+| #28 | Merge of branch `b2-final` (CI run 85, commit `04d1dd2`) | TODO | TODO | gktgkayac | TODO: open the PR page for title, review status and checks |
+
+Review gap: nine merged PRs from the first sprint (#3 to #10 and #12) show "Review required" on GitHub, meaning no approving review was recorded. #3, #6, #7 and #12 were also merged by their own author. Every PR from #11 onward except #12 shows an approval, and the working agreement (PR #13) was merged on 2026-12-08. State this openly in the Sprint review / retrospective. Because the ruleset already existed on 29 November, it cannot be presented as the "after" of a before/after improvement unless its history shows the approval rule was added later; otherwise pick another process improvement. Do not claim every PR was reviewed.
+
+Evidence that a failed CI check blocks merging: the `main-protection` ruleset (section 1) requires the `frontend` and `backend` status checks and one approval before merging into `main`, and `ci.yml` makes the `package` job depend on all other jobs (`needs`), so packaging and the GHCR publish stop when a check fails. TODO: a screenshot of the ruleset. The ruleset dates from 29 November, yet PRs #3 to #10 and #12 were merged without a recorded approval, so check in the ruleset history (Insights → rule insights, or the ruleset's history) whether the approval or status-check rules were switched on later or enforcement was not yet "Active"; do not claim the ruleset blocked those merges until that is clear.
+
+## 8. Delivery and operation
+
+| Item | Link |
+|---|---|
+| Local setup guide (PostgreSQL, `.env`, run) | `README.md` ("Run locally", "Run tests") |
+| Database migrations (Flyway) | `backend/src/main/resources/db/migration/` (V1 schema by begumsezer, V2 notification outbox, V3 audit action type, V4 reserved capacity) |
+| Synthetic seed data (dev profile only) | `backend/src/main/resources/db/seed/R__seed_dev_data.sql` |
+| Environment template (no real credentials) | `backend/.env.example` |
+| Docker image | `Dockerfile` |
+| Docker Compose (local database) | `compose.yaml` (PostgreSQL on 127.0.0.1:55432) |
+| Test-environment deployment and health check | `docker-compose.test.yml`; `package` job in `ci.yml` polls `/actuator/health` for `UP`; see `docs/b21-test-environment.md` |
+| Test-environment documentation | `docs/b21-test-environment.md` |
+| Registry publishing | GHCR image on `main` pushes (`ci.yml`) |
+| Recovery or rollback evidence | TODO |
+| Dashboard / CSV API documentation | `docs/B26_DASHBOARD_API.md` |
+
+## 9. Defects and learning
+
+| Item | Link |
+|---|---|
+| Defect log (at least 3 significant defects or labelled diagnostic exercises) | DRAFT page: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/7503876/Defect+Log (four candidate defects D-1..D-4, many fields still TODO; content owner Buse). Candidates found in history: CI failure from the security change (section 6); duplicate B26 dashboard endpoint mapping conflict (`f19b970`, 2026-12-14); `services`/`env` placed under the wrong CI job (PR #14 review). Needs entries with cause, fix and regression test. |
+| Process improvement 1 (before / after) | TODO |
+| Process improvement 2 (before / after) | TODO |
+
+## 10. Contribution records
+
+Each member must be able to explain an identifiable contribution (requirements, tests,
+implementation, review, diagnosis). Commit counts from `git log` on 2026-12-16 (all branches merged to `main`): gktgkayac 76, Ece Kılıçaslan 26 (+4 as ecekilicaslan15), Mustafa Furkan Yılmaz 21, Emine Çetin 18, busedemirbass 13, begumsezer 6.
+
+| Member | Main contributions (with links to PRs / issues) |
+|---|---|
+| Begüm Sezer | Skeleton and CI (PR #1), working agreement (PR #13), PostgreSQL/Flyway V1 schema, CI database service and synthetic seed data (PR #14); Evidence Index; Scrum records TODO |
+| Emine Çetin | SRS consolidation, change log and TDD log lead; waiting list (PR #3), promotion (PR #24), B21 system testing (PR #21), reserved capacity CR-1 (PR #27), dashboard (PR #26 review/merge) |
+| Ece Kılıçaslan | Requirements elicitation; B09 registration (PR #2), B18/B19 attendance and cancellation (PRs #18, #19), Dockerfile, test deployment and gitleaks configuration |
+| Mustafa Furkan Yılmaz | UML and architecture; B04 authentication (PR #5), B05 role-based access control (PR #7), B20 audit logging (PR #25), reviews of PRs #2 and #14 |
+| Göktuğ Kayacı (gktgkayac) | Product Owner and QA; B06 / B07 event management (PR #16, #9), B18 attendance, B26 organizer dashboard and CSV export (PR #26) |
+| Buse Demirbaş | UI/UX prototype; frontend B08 / B13 with Vitest TDD log (PR #4), B17 student registrations (PR #15), Docker Compose for local PostgreSQL |
+
+## 11. AI usage log
+
+Purpose and adopted outputs of generative AI assistance, with verification and corrections: TODO (link). Not found in the repository.
