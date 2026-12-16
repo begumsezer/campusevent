@@ -1,0 +1,1 @@
+Candidate restored. Demo student login succeeded through the frontend proxy.

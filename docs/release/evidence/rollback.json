@@ -1,0 +1,7 @@
+{
+  "backend": "campusevent-backend:b2-previous",
+  "frontend": "campusevent-frontend:b2-previous",
+  "startedUtc": "2026-12-16T17:11:42.6163634+00:00",
+  "health": "UP",
+  "elapsedSeconds": 18.81
+}
