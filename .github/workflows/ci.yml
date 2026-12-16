@@ -79,7 +79,7 @@ jobs:
           name: backend-jar
           path: backend/target
       - name: Build the test image
-        run: docker build -t campusevent:test .
+        run: docker build --target ci-artifact -t campusevent:test .
       - name: Publish the image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
