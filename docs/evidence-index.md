@@ -92,6 +92,7 @@ Additional required test evidence:
   - Per package, line coverage: dashboard 98.5%, audit 95.5%, waitlist 95.1%, attendance 93.0%, `backend.registration` 90.9%, auth 89.3%, `backend.event` 84.4%, `com.campusevents.registration` 71.8%.
   - Outside core scope / exclusions: `notification` 42.9% (35 lines, simulated e-mail outbox adapter), `com.campusevents.common` 25% (4 lines, hello endpoint), `backend` root application class 33% (3 lines), `backend.common` 100%. Including `notification`, coverage is 86.9%.
   - Weak points to mention honestly: branch coverage is 60% in auth and 64% in audit; `com.campusevents.registration` (B09 package) is below 80% on lines.
+  - Enforced gate: the `backend` job runs `scripts/check-core-coverage.py` after `./mvnw -B verify`. It reads the JaCoCo XML report and fails the job if line coverage over ten named core classes (RegistrationService, OrganizerCancellationService, StudentCancellationPolicy, WaitlistService, WaitlistPolicy, EventService, EventManagementService, EventCapacityService, AttendanceService, ReservedCapacityPolicy) is below 80%. This class list differs from the package-level core scope above; the script itself has no unit tests yet.
 
 ## 6. Continuous integration
 
