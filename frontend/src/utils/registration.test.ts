@@ -12,6 +12,18 @@ describe('Registration eligibility', () => {
     expect(isRegistrationOpen(event, now)).toBe(false);
   });
 
+  it('closes registration at the deadline while the event is still upcoming', () => {
+    const deadline = new Date('2026-12-07T12:00:00');
+    const upcomingEvent = {
+      ...event,
+      registrationDeadline: deadline.toISOString()
+    };
+
+    expect(isRegistrationOpen(upcomingEvent, new Date(deadline.getTime() - 1))).toBe(true);
+    expect(isRegistrationOpen(upcomingEvent, deadline)).toBe(false);
+    expect(isRegistrationOpen(upcomingEvent, new Date(deadline.getTime() + 1))).toBe(false);
+  });
+
   it('should allow registration before the deadline', () => {
     const now = new Date('2026-12-06T10:00:00');
 
