@@ -10,6 +10,19 @@
 
 **Testing framework:** Vitest
 
+## Reproduction with separate commits
+
+This TDD-02 exercise reproduces the deadline rule on a separate branch after
+the original Sprint 1 work. The original screenshots below document the
+earlier exercise.
+
+- Red (517231e): Removed the deadline condition on the exercise branch. The new
+  boundary test returned true at the deadline while the event was still upcoming.
+- Green (af67b74): Restored the deadline comparison. All seven registration
+  eligibility tests passed.
+- Refactor: Named the parsed deadline and the deadline comparison without changing
+  the behavior. The regression test checks 1 ms before, at, and 1 ms after the deadline.
+
 ## 1. Objective
 
 Ensure that students cannot register for an event
