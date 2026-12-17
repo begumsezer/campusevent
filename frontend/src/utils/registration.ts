@@ -18,5 +18,6 @@ export function isRegistrationOpen(
 
   return isPublished &&
     isAfterOpening &&
+    currentTime < new Date(event.registrationDeadline).getTime() &&
     isBeforeStart;
 }
