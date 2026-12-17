@@ -18,6 +18,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -143,6 +148,64 @@ class ReservedCapacityTest {
 
         RegistrationResult r3 = atRelease.register(event.getId(), nonEligible3.getId());
         assertThat(r3.registration().status()).isEqualTo(RegistrationStatus.CONFIRMED);
+    }
+
+    @Test
+    void reservedSeatStaysRestrictedUntilTheReleaseInstantThenOpens() {
+        assertThat(secondNonEligibleStatus(RELEASE_AT.minusSeconds(1))).isEqualTo(RegistrationStatus.WAITLISTED);
+        assertThat(secondNonEligibleStatus(RELEASE_AT)).isEqualTo(RegistrationStatus.CONFIRMED);
+        assertThat(secondNonEligibleStatus(RELEASE_AT.plusSeconds(1))).isEqualTo(RegistrationStatus.CONFIRMED);
+    }
+
+    @Test
+    void twoNonEligibleStudentsCannotBothTakeTheLastGeneralSeat() throws Exception {
+        Event event = createPublishedEvent(10L, 2);
+        eventService.configureReservedCapacity(
+                event.getId(), 10L, new ReservedCapacityRequest("CS_CLUB", 1, null, RELEASE_AT));
+        User first = saveStudent("race-a@uni.edu", "MATH");
+        User second = saveStudent("race-b@uni.edu", "MATH");
+        RegistrationService service = registrationServiceAt(NOW);
+        CyclicBarrier start = new CyclicBarrier(2);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<RegistrationStatus> one = pool.submit(() -> registerAfter(start, service, event.getId(), first.getId()));
+            Future<RegistrationStatus> two = pool.submit(() -> registerAfter(start, service, event.getId(), second.getId()));
+            List<RegistrationStatus> results = List.of(one.get(2, TimeUnit.SECONDS), two.get(2, TimeUnit.SECONDS));
+
+            assertThat(results).containsExactlyInAnyOrder(RegistrationStatus.CONFIRMED, RegistrationStatus.WAITLISTED);
+            assertThat(confirmedCount(event.getId())).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private RegistrationStatus secondNonEligibleStatus(Instant now) {
+        Event event = createPublishedEvent(10L, 2);
+        eventService.configureReservedCapacity(
+                event.getId(), 10L, new ReservedCapacityRequest("CS_CLUB", 1, null, RELEASE_AT));
+        User seated = saveStudent("seated-" + now.toEpochMilli() + "@uni.edu", "MATH");
+        User arriving = saveStudent("arriving-" + now.toEpochMilli() + "@uni.edu", "MATH");
+        RegistrationResult first = registrationServiceAt(RELEASE_AT.minusSeconds(60))
+                .register(event.getId(), seated.getId());
+        RegistrationResult second = registrationServiceAt(now).register(event.getId(), arriving.getId());
+
+        assertThat(first.registration().status()).isEqualTo(RegistrationStatus.CONFIRMED);
+        assertThat(registrationRepository.findById(first.registration().id()).orElseThrow().status())
+                .isEqualTo(RegistrationStatus.CONFIRMED);
+        assertThat(confirmedCount(event.getId())).isLessThanOrEqualTo(2);
+        return second.registration().status();
+    }
+
+    private static RegistrationStatus registerAfter(
+            CyclicBarrier start, RegistrationService service, Long eventId, Long studentId) throws Exception {
+        start.await(2, TimeUnit.SECONDS);
+        return service.register(eventId, studentId).registration().status();
+    }
+
+    private long confirmedCount(Long eventId) {
+        return registrationRepository.findByEventId(eventId).stream()
+                .filter(registration -> registration.status() == RegistrationStatus.CONFIRMED)
+                .count();
     }
 
     private Event createPublishedEvent(Long organizerId, int capacity) {
