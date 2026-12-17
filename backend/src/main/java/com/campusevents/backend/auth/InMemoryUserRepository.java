@@ -2,6 +2,8 @@ package com.campusevents.backend.auth;
 
 import org.springframework.stereotype.Repository;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -38,5 +40,16 @@ public class InMemoryUserRepository implements UserRepository {
         return usersByEmail.values().stream()
                 .filter(user -> id.equals(user.getId()))
                 .findFirst();
+    }
+
+    @Override
+    public List<User> findByRole(Role role) {
+        if (role == null) {
+            return List.of();
+        }
+        return usersByEmail.values().stream()
+                .filter(user -> user.getRole() == role)
+                .sorted(Comparator.comparing(User::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
     }
 }

@@ -14,6 +14,7 @@ import WaitingListPage from './pages/WaitingListPage';
 import StudentRegistrationsPage from './pages/StudentRegistrationsPage';
 import StudentNotificationsPage from './pages/StudentNotificationsPage';
 import OrganizerReservedCapacityPage from './pages/OrganizerReservedCapacityPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 function App() {
   return (
     <BrowserRouter>
@@ -46,6 +47,7 @@ function App() {
           path="/organizer/events/:id/reserved-capacity"
           element={<OrganizerReservedCapacityPage />}
         />
+        <Route path="/admin" element={<AdminDashboardPage />} />
         <Route path="*" element={<h1>Page not found</h1>} />
       </Routes>
     </BrowserRouter>
