@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 @Primary
-@Profile("b17-db")
+@Profile({"b17-db", "postgres"})
 public class JdbcUserRepository implements UserRepository {
     private final JdbcClient jdbc;
 
