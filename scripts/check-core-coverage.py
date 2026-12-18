@@ -7,6 +7,7 @@ CORE_CLASSES = {
     "EventCapacityService", "AttendanceService", "ReservedCapacityPolicy",
 }
 
+minimum = int(sys.argv[sys.argv.index("--min") + 1]) if "--min" in sys.argv else 80
 report = ET.parse(sys.argv[1]).getroot()
 found = {}
 for row in report.findall("./package/class"):
@@ -22,4 +23,4 @@ if missing:
 covered = sum(counts[0] for counts in found.values())
 total = sum(sum(counts) for counts in found.values())
 print(f"Core line coverage: {covered}/{total} ({covered / total:.2%})")
-sys.exit(0 if 100 * covered >= 80 * total else 1)
+sys.exit(0 if 100 * covered >= minimum * total else 1)

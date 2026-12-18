@@ -1,0 +1,16 @@
+.F.                                                                      [100%]
+=================================== FAILURES ===================================
+______________ test_fails_when_coverage_is_below_a_custom_minimum ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-3/test_fails_when_coverage_is_be0')
+
+    def test_fails_when_coverage_is_below_a_custom_minimum(tmp_path):
+        result = run_gate(write_report(tmp_path, covered=90, missed=10), "--min", "95")
+>       assert result.returncode == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = CompletedProcess(args=['/usr/local/bin/python', '/home/claude/campusevent/scripts/check-core-coverage.py', '/tmp/pytes...coverage_is_be0/jacoco.xml', '--min', '95'], returncode=0, stdout='Core line coverage: 900/1000 (90.00%)\n', stderr='').returncode
+
+scripts/test_check_core_coverage.py:41: AssertionError
+=========================== short test summary info ============================
+FAILED scripts/test_check_core_coverage.py::test_fails_when_coverage_is_below_a_custom_minimum
+1 failed, 2 passed in 0.10s
