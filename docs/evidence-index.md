@@ -168,7 +168,8 @@ Evidence that a failed CI check blocks merging: the `main-protection` ruleset (s
 | Docker Compose (local database) | `compose.yaml` (PostgreSQL on 127.0.0.1:55432) |
 | Test-environment deployment and health check | `docker-compose.test.yml`; `package` job in `ci.yml` polls `/actuator/health` for `UP`; see `docs/b21-test-environment.md` |
 | Test-environment documentation | `docs/b21-test-environment.md` |
-| Registry publishing | GHCR image on `main` pushes (`ci.yml`) |
+| Registry publishing | GHCR image on `main` pushes (`ci.yml`). Screenshots taken 18 December 2026: [package page with `latest` and commit-tagged versions](evidence/ghcr-package-versions-2026-12-18.png) (newest tag `1bb328b`, the merge of PR #29) and the ["Publish the image" step of the `package` job, run 50362975292](evidence/ci-publish-step-run-50362975292.png) |
+| `.env.example` check | `.env.example` and `backend/.env.example` contain only local development placeholders (checked 18 December 2026); the real `.env` is in `.gitignore`; the `secrets` job (gitleaks) passes on `main` |
 | Recovery or rollback evidence | TODO |
 | Dashboard / CSV API documentation | `docs/B26_DASHBOARD_API.md` |
 
