@@ -1,6 +1,7 @@
 package com.campusevents.backend.auth;
 
 import java.sql.Types;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.context.annotation.Primary;
@@ -60,5 +61,20 @@ public class JdbcUserRepository implements UserRepository {
                         row.getString("full_name"), Role.valueOf(row.getString("role")), row.getBoolean("active"),
                         row.getString("student_group")))
                 .optional();
+    }
+
+    @Override
+    public List<User> findByRole(Role role) {
+        if (role == null) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                SELECT id, email, password_hash, full_name, role, active, student_group
+                FROM users WHERE role = :role ORDER BY id ASC
+                """).param("role", role.name()).query((row, index) -> new User(
+                        row.getLong("id"), row.getString("email"), row.getString("password_hash"),
+                        row.getString("full_name"), Role.valueOf(row.getString("role")), row.getBoolean("active"),
+                        row.getString("student_group")))
+                .list();
     }
 }
