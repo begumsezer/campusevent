@@ -136,7 +136,7 @@ Every normal feature or bug-fix PR must be reviewed by another member before mer
 | #5 | B04-SCRUM-19: Implement User Authentication (JWT & BCrypt) | MustafaFurkan0 | **Review required** | busedemirbass | 2 checks |
 | #6 | fix(SCRUM-19): update waitlist tests for Spring Security | MustafaFurkan0 | **Review required** | MustafaFurkan0 (author) | Fix for the failed pipeline, see section 6 |
 | #7 | B05-SCRUM-20: Role-Based Access Control and Ownership Validation | MustafaFurkan0 | **Review required** | MustafaFurkan0 (author) | 2 checks |
-| #8 | Feature/scrum 29 b06 create and validate events | gktgkayac | **No reviews** (verified on the PR page) | gktgkayac, squash merge as `82a4665` (CI run 30) | 2 checks; 9 commits including the TDD Red/Green/Refactor commits |
+| #8 | Feature/scrum 29 b06 create and validate events | gktgkayac | **Review required**  | gktgkayac, squash merge as `82a4665` (CI run 30) | 2 checks; 9 commits including the TDD Red/Green/Refactor commits |
 | #9 | B07: Edit and Publish Events | gktgkayac | **Review required** | gktgkayac, squash merge (inferred from CI run 33 on `main`, commit `6bbd5eb`) | 2 checks |
 | #10 | Feature/b06 b07 remaining seats | gktgkayac | **Review required** | gktgkayac, squash merge (inferred from CI run 35, commit `c94bf4e`) | 2 checks |
 | #11 | B09: add the student registration endpoint | ecekilicaslan15 | Approved | busedemirbass | 2 checks |
