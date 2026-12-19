@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom';
 
 import LoginPage from './pages/LoginPage';
+import OrganizerDashboardPage from './pages/OrganizerDashboardPage';
 import EventListPage from './pages/EventListPage';
 import EventDetailPage from './pages/EventDetailPage';
 import RegistrationSuccessPage from './pages/RegistrationSuccessPage';
@@ -22,6 +23,8 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
 
         <Route path="/login" element={<LoginPage />} />
+
+        <Route path="/organizer/dashboard" element={<OrganizerDashboardPage />} />
 
         <Route path="/events" element={<EventListPage />} />
 
