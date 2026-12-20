@@ -151,6 +151,9 @@ Every normal feature or bug-fix PR must be reviewed by another member before mer
 | #26 | B26: Implement organizer dashboard and CSV export | gktgkayac | Approved | Emine Çetin | 4 checks; 1 comment |
 | #27 | SCRUM-52 (CR-1): Implement configurable reserved-capacity mechanism | Emine0010 | Approved | MustafaFurkan0 | 4 checks; 1 comment |
 | #28 | Merge of branch `b2-final` (CI run 85, commit `04d1dd2`) | TODO | TODO | gktgkayac | TODO: open the PR page for title, review status and checks |
+| #29 | docs: add Evidence Index draft (B20) | begumsezer | Approved (MustafaFurkan0, 17 Dec; one more review comment from ecekilicaslan15) | begumsezer, 18 Dec | Merge was blocked earlier by a failing `backend` check (defect D-5, section 7) |
+| #30 | B24: record the CR-1 decision and cover reserved seats on PostgreSQL | ecekilicaslan15 | Approved (Emine0010, 17 Dec) | Emine0010, 17 Dec | |
+| #31 | B27-SCRUM-61: implement admin organizer management, audit history UI, and security verification tests | MustafaFurkan0 | Approved (begumsezer, 18 Dec; gktgkayac, 19 Dec) | gktgkayac, 19 Dec 2026 (main at `54eb062`, CI on main succeeded) | |
 
 Review gap: nine merged PRs from the first sprint (#3 to #10 and #12) show "Review required" on GitHub, meaning no approving review was recorded. #3, #6, #7 and #12 were also merged by their own author. Every PR from #11 onward except #12 shows an approval, and the working agreement (PR #13) was merged on 2026-12-08. State this openly in the Sprint review / retrospective. Because the ruleset already existed on 29 November, it cannot be presented as the "after" of a before/after improvement unless its history shows the approval rule was added later; otherwise pick another process improvement. Do not claim every PR was reviewed.
 
