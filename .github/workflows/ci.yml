@@ -42,6 +42,7 @@ jobs:
         with: { distribution: temurin, java-version: '21', cache: maven }
       - run: ./mvnw -B verify
       - run: python3 ../scripts/check-core-coverage.py target/site/jacoco/jacoco.xml
+      - run: pip install pytest && python3 -m pytest ../scripts -q
       - uses: actions/upload-artifact@v4
         if: always()
         with:
