@@ -79,9 +79,10 @@ The log itself says a failure caused by compilation or environment problems is n
 | 6 (not in Confluence log) | SCRUM-19 / B04 JwtService and AuthService login with BCrypt | Mustafa Furkan Yılmaz | tags `tdd/B04-SCRUM-19-jwt-red` → `829c712` and `tdd/B04-SCRUM-19-auth-red` → `d7d879f`; failure output TODO | `51c8592`, `5a15266` | `b7dd5d3` (JwtService as Spring bean with injectable Clock) | PR #5 |
 | weak | TDD-3 SCRUM-43 / SCRUM-46 B18 / B19 | Göktuğ Kayacı | Red is a compilation failure (GitHub Actions job 147597936543), which the log's own rule does not accept | 62 tests added | structural refactors | PRs #18, #19, #20 |
 | weak | TDD-5 SCRUM-59 / B26 dashboard and CSV | Göktuğ Kayacı | Red is a CI context failure (job 151507700377, ambiguous `GET /api/organizer/dashboard` mapping), no test-first Red commit | 24 tests added | `f19b970` and follow-ups | PR #26 |
-| open | own TDD cycle | Begüm Sezer | TODO | | | |
+| 7 (Confluence log TDD-07) | SCRUM-50 / CI quality gate: `scripts/check-core-coverage.py` accepts `--min` (CI/CD ownership) | Begüm Sezer | tag `tdd/SCRUM-50-red` → `0ffa100` (test file `scripts/test_check_core_coverage.py` only). `pytest`: 1 failed, 2 passed. `test_fails_when_coverage_is_below_a_custom_minimum`: `assert 0 == 1`, the script ignored `--min 95` and exited 0 at 90% coverage (missing behavior, not a compile or environment failure). Output: `docs/evidence/tdd-coverage-gate-red.txt` | `dff5aa7`; 3 passed, output `docs/evidence/tdd-coverage-gate-green.txt` | `0748845` (`argparse`, logic moved into `evaluate()`; 3 passed). `2a7f223` runs the tests in the `backend` CI job | branch `ci/coverage-gate-min-option`, [PR #33](https://github.com/begumsezer/campusevent/pull/33) (reviewer and merge: TODO) |
+| open | second own TDD cycle (optional) | Begüm Sezer | TODO | | | |
 
-Every member needs at least one cycle. Confluence log covers Göktuğ, Buse, Emine and Ece; Mustafa's cycle exists in Git (tags) but is not written in the log; Begüm Sezer has none yet (last row).
+Every member needs at least one cycle. Confluence log covers Göktuğ, Buse, Emine and Ece; Mustafa's cycle exists in Git (tags) but is not written in the log; Begüm Sezer's cycle (row 7) is not in the Confluence log yet (TODO). A second cycle is planned (last row). Squash merge removes the Red, Green and Refactor commits from `main`, so the tag `tdd/SCRUM-50-red` and the branch `ci/coverage-gate-min-option` must stay.
 
 Additional required test evidence:
 - [ ] At least 3 integration tests. Candidates in the repository: `AuthControllerIntegrationTest`, `WaitlistIntegrationTest`, `RegistrationPersistenceIntegrationTest`, `RegistrationCancellationIntegrationTest`, `PromotionNotificationIntegrationTest`, `AuditLoggingIntegrationTest`, `DashboardIntegrationTest`, `RegistrationConcurrencyTest` (NFR-1, see `docs/b21-test-environment.md`).
@@ -157,6 +158,9 @@ Every normal feature or bug-fix PR must be reviewed by another member before mer
 | #26 | B26: Implement organizer dashboard and CSV export | gktgkayac | Approved | Emine Çetin | 4 checks; 1 comment |
 | #27 | SCRUM-52 (CR-1): Implement configurable reserved-capacity mechanism | Emine0010 | Approved | MustafaFurkan0 | 4 checks; 1 comment |
 | #28 | Merge of branch `b2-final` (CI run 85, commit `04d1dd2`) | TODO | TODO | gktgkayac | TODO: open the PR page for title, review status and checks |
+| #29 | docs: add Evidence Index draft (B20) | begumsezer | Approved (MustafaFurkan0, 17 Dec; one more review comment from ecekilicaslan15) | begumsezer, 18 Dec | Merge was blocked earlier by a failing `backend` check (defect D-5, section 7) |
+| #30 | B24: record the CR-1 decision and cover reserved seats on PostgreSQL | ecekilicaslan15 | Approved (Emine0010, 17 Dec) | Emine0010, 17 Dec | |
+| #31 | B27-SCRUM-61: implement admin organizer management, audit history UI, and security verification tests | MustafaFurkan0 | Approved (begumsezer, 18 Dec; gktgkayac, 19 Dec) | gktgkayac, 19 Dec 2026 (main at `54eb062`, CI on main succeeded) | |
 
 Review gap: nine merged PRs from the first sprint (#3 to #10 and #12) show "Review required" on GitHub, meaning no approving review was recorded. #3, #6, #7 and #12 were also merged by their own author. Every PR from #11 onward except #12 shows an approval, and the working agreement (PR #13) was merged on 2026-12-08. State this openly in the Sprint review / retrospective. Because the ruleset already existed on 29 November, it cannot be presented as the "after" of a before/after improvement unless its history shows the approval rule was added later; otherwise pick another process improvement. Do not claim every PR was reviewed.
 
@@ -174,7 +178,8 @@ Evidence that a failed CI check blocks merging: the `main-protection` ruleset (s
 | Docker Compose (local database) | `compose.yaml` (PostgreSQL on 127.0.0.1:55432) |
 | Test-environment deployment and health check | `docker-compose.test.yml`; `package` job in `ci.yml` polls `/actuator/health` for `UP`; see `docs/b21-test-environment.md` |
 | Test-environment documentation | `docs/b21-test-environment.md` |
-| Registry publishing | GHCR image on `main` pushes (`ci.yml`) |
+| Registry publishing | GHCR image on `main` pushes (`ci.yml`). Screenshots taken 18 December 2026: [package page with `latest` and commit-tagged versions](evidence/ghcr-package-versions-2026-12-18.png) (newest tag `1bb328b`, the merge of PR #29) and the ["Publish the image" step of the `package` job, run 50362975292](evidence/ci-publish-step-run-50362975292.png) |
+| `.env.example` check | `.env.example` and `backend/.env.example` contain only local development placeholders (checked 18 December 2026); the real `.env` is in `.gitignore`; the `secrets` job (gitleaks) passes on `main` |
 | Recovery or rollback evidence | TODO |
 | Dashboard / CSV API documentation | `docs/B26_DASHBOARD_API.md` |
 | Organizer dashboard frontend | `frontend/src/pages/OrganizerDashboardPage.tsx`, `frontend/src/pages/OrganizerDashboardPage.css` |
