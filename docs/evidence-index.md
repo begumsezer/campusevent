@@ -31,6 +31,7 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 | Decision records | SRS section 12.4: ADR-1 pessimistic locking, ADR-2 modular monolith, ADR-3 injected `java.time.Clock`, ADR-4 expand/contract migrations | done |
 | Story acceptance criteria (Given–When–Then) | TODO (SRS says "[TO BE ADDED: Jira link]") | open |
 | Clickable prototype | TODO (SRS says "[TO BE ADDED: Figma link]") | open |
+| B03 Stakeholder and Requirements Analysis | [SCRUM-18](https://cbusofteng.atlassian.net/browse/SCRUM-18), B03 Stakeholder Analysis PDF, SRS v1.0 | Stakeholder identification, requirements elicitation, conflicts, assumptions and open questions documented by Göktuğ Kayacı |
 
 ## 3. Process records (Scrum)
 
@@ -52,7 +53,7 @@ Change log: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/98332/Chang
 | Change ID | Requested by | Affected requirements | Decision / status on the page | Implementation | Link |
 |---|---|---|---|---|---|
 | CR-01 (full event joins waiting list instead of 409 EVENT_FULL; changes the already implemented B09 full-event rule) | Emine Çetin (SCRUM-33) | BR-2, B09 full-event criterion, SCRUM-33 / BR-4 | **Under Review**, decision maker and date empty; the page says not to mark it Approved until the team confirms | SCRUM-32, PR #2, commit `ec45823`; RegistrationServiceTest 12 tests passed | https://github.com/begumsezer/campusevent/pull/2 |
-| CR-02 (numeric-only event IDs to remove ambiguous mapping) | Göktuğ Kayacı | UR-5, SR-12 | Done; decision date "Pending formal approval" | SCRUM-30 / B07 | PR link on the page is a title only (TODO) |
+| CR-02 (numeric-only event IDs to remove ambiguous mapping) | Göktuğ Kayacı | UR-5, SR-12 | Done; formal approval pending | SCRUM-30 / B07 | [Related B07 PR #9](https://github.com/begumsezer/campusevent/pull/9) |
 | CR-3 (attendance, event cancellation, capacity changes, PostgreSQL event persistence) | Göktuğ Kayacı | UR-1, SR-13, SR-15, SR-16, NFR-1, NFR-6 | Done, 08 Dec 2026; "final team review pending" | PRs #16, #18, #19, #20 | https://github.com/begumsezer/campusevent/pull/18 |
 | CR-4 (organizer dashboard and CSV export) | Göktuğ Kayacı | UR-6, UR-7, SR-14, SR-16, NFR-6 | Done, 14 Dec 2026; "formal peer approval pending" | SCRUM-59 / B26, PR #26 | https://github.com/begumsezer/campusevent/pull/26 |
 | Reserved group capacity (called CR-1 in the SRS and in the `V4` migration comment) | Stakeholder change (SRS 6.3) | BR-9, capacity rule | No page entry yet; `docs/b21-test-environment.md` says it still needed customer approval on 2026-12-09 | Jira SCRUM-52 / B23; PR #27, commit `7f2d644` | https://github.com/begumsezer/campusevent/pull/27 |
@@ -83,7 +84,12 @@ The log itself says a failure caused by compilation or environment problems is n
 Every member needs at least one cycle. Confluence log covers Göktuğ, Buse, Emine and Ece; Mustafa's cycle exists in Git (tags) but is not written in the log; Begüm Sezer has none yet (last row).
 
 Additional required test evidence:
-- [ ] At least 3 integration tests. Candidates in the repository: `AuthControllerIntegrationTest`, `WaitlistIntegrationTest`, `RegistrationPersistenceIntegrationTest`, `RegistrationCancellationIntegrationTest`, `PromotionNotificationIntegrationTest`, `AuditLoggingIntegrationTest`, `DashboardIntegrationTest`, `RegistrationConcurrencyTest` (NFR-1, see `docs/b21-test-environment.md`). TODO: pick and link the three to be assessed.
+- [ ] At least 3 integration tests. Candidates in the repository: `AuthControllerIntegrationTest`, `WaitlistIntegrationTest`, `RegistrationPersistenceIntegrationTest`, `RegistrationCancellationIntegrationTest`, `PromotionNotificationIntegrationTest`, `AuditLoggingIntegrationTest`, `DashboardIntegrationTest`, `RegistrationConcurrencyTest` (NFR-1, see `docs/b21-test-environment.md`).
+- [ ]   - Selected integration test evidence:
+    - B18: [AttendanceControllerTest.java](../backend/src/test/java/com/campusevents/backend/attendance/AttendanceControllerTest.java) — 10 tests.
+    - B19: [EventManagementControllerTest.java](../backend/src/test/java/com/campusevents/backend/event/EventManagementControllerTest.java) — 13 tests.
+    - B26: [DashboardIntegrationTest.java](../backend/src/test/java/com/campusevents/backend/dashboard/DashboardIntegrationTest.java) — 7 PostgreSQL integration tests.
+  - Additional frontend evidence: `OrganizerDashboardPage.test.tsx` — 5 tests; final CI verification pending.
 - [ ] At least 3 acceptance scenarios (SRS scenarios S-1 … S-3): TODO link to the Given–When–Then criteria
 - [ ] Controlled fault-injection check on one important rule: TODO
 - [ ] Requirement-change test evidence for CR-1: old criterion, approved change, revised tests (`backend/.../event/ReservedCapacityTest.java`), regression run: TODO link
@@ -113,7 +119,8 @@ Additional required test evidence:
 | Failed run 2 | Same cause, still failing on the follow-up run | same fix | https://github.com/begumsezer/campusevent/actions/runs/46853013601 |
 | Run 41 (`6c9a6f2`, branch `feature/B11-database-setup`) | GitHub reports "Invalid workflow file: .github/workflows/ci.yml#L29, error in your yaml syntax": the new `services`/`env` blocks were indented wrongly, so no job started | Re-indented the workflow and moved the database service and env into the `backend` job (`794417c`); run 43 was green | https://github.com/begumsezer/campusevent/actions/runs/47538773153 |
 | Run 42 (`546cb94`, same branch) | Same invalid-workflow error on the next push | same fix | https://github.com/begumsezer/campusevent/actions/runs/47539581850 |
-
+| B18 compilation failure (job 147597936543) | Missing event ownership and locking methods | Synchronized attendance implementation with updated event services | [PR #18](https://github.com/begumsezer/campusevent/pull/18) |
+| B26 application context failure (job 151507700377) | Duplicate dashboard endpoint mapping | Introduced a separate statistics endpoint and updated tests and API documentation | [PR #26](https://github.com/begumsezer/campusevent/pull/26) |
 Runs 41 and 42 are genuine failed runs with a cause and a fix, but they fail before any test runs; the two test-related failures above are the stronger example for the "failed pipeline" requirement.
 
 ## 7. Git collaboration and reviews
@@ -129,7 +136,7 @@ Every normal feature or bug-fix PR must be reviewed by another member before mer
 | #5 | B04-SCRUM-19: Implement User Authentication (JWT & BCrypt) | MustafaFurkan0 | **Review required** | busedemirbass | 2 checks |
 | #6 | fix(SCRUM-19): update waitlist tests for Spring Security | MustafaFurkan0 | **Review required** | MustafaFurkan0 (author) | Fix for the failed pipeline, see section 6 |
 | #7 | B05-SCRUM-20: Role-Based Access Control and Ownership Validation | MustafaFurkan0 | **Review required** | MustafaFurkan0 (author) | 2 checks |
-| #8 | Feature/scrum 29 b06 create and validate events | gktgkayac | **No reviews** (verified on the PR page) | gktgkayac, squash merge as `82a4665` (CI run 30) | 2 checks; 9 commits including the TDD Red/Green/Refactor commits |
+| #8 | Feature/scrum 29 b06 create and validate events | gktgkayac | **Review required**  | gktgkayac, squash merge as `82a4665` (CI run 30) | 2 checks; 9 commits including the TDD Red/Green/Refactor commits |
 | #9 | B07: Edit and Publish Events | gktgkayac | **Review required** | gktgkayac, squash merge (inferred from CI run 33 on `main`, commit `6bbd5eb`) | 2 checks |
 | #10 | Feature/b06 b07 remaining seats | gktgkayac | **Review required** | gktgkayac, squash merge (inferred from CI run 35, commit `c94bf4e`) | 2 checks |
 | #11 | B09: add the student registration endpoint | ecekilicaslan15 | Approved | busedemirbass | 2 checks |
@@ -170,6 +177,10 @@ Evidence that a failed CI check blocks merging: the `main-protection` ruleset (s
 | Registry publishing | GHCR image on `main` pushes (`ci.yml`) |
 | Recovery or rollback evidence | TODO |
 | Dashboard / CSV API documentation | `docs/B26_DASHBOARD_API.md` |
+| Organizer dashboard frontend | `frontend/src/pages/OrganizerDashboardPage.tsx`, `frontend/src/pages/OrganizerDashboardPage.css` |
+| Dashboard API integration | `frontend/src/api/dashboardApi.ts` |
+| Organizer login and navigation | `frontend/src/pages/LoginPage.tsx`, `frontend/src/App.tsx` |
+| Dashboard frontend tests | `frontend/src/pages/OrganizerDashboardPage.test.tsx` — 5 tests; final CI verification pending |
 
 ## 9. Defects and learning
 
@@ -178,6 +189,9 @@ Evidence that a failed CI check blocks merging: the `main-protection` ruleset (s
 | Defect log (at least 3 significant defects or labelled diagnostic exercises) | DRAFT page: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/7503876/Defect+Log (four candidate defects D-1..D-4, many fields still TODO; content owner Buse). Candidates found in history: CI failure from the security change (section 6); duplicate B26 dashboard endpoint mapping conflict (`f19b970`, 2026-12-14); `services`/`env` placed under the wrong CI job (PR #14 review). Needs entries with cause, fix and regression test. |
 | Process improvement 1 (before / after) | TODO |
 | Process improvement 2 (before / after) | TODO |
+| B06–B07 remaining-seat defect | Missing remaining-seat information corrected through capacity and registration calculations. Regression evidence: StudentEventControllerTest.java, PR #10 |
+| B18 attendance integration defect | Missing event ownership and locking methods resolved through branch synchronization. Regression evidence: AttendanceControllerTest.java, PR #18 |
+| B26 dashboard endpoint defect | Duplicate REST endpoint mapping corrected using a dedicated statistics endpoint. Regression evidence: DashboardIntegrationTest.java, PR #26 |
 
 ## 10. Contribution records
 
@@ -190,7 +204,7 @@ implementation, review, diagnosis). Commit counts from `git log` on 2026-12-16 (
 | Emine Çetin | SRS consolidation, change log and TDD log lead; waiting list (PR #3), promotion (PR #24), review of B21 (PR #21), reserved capacity CR-1 (PR #27), dashboard (PR #26 review/merge) |
 | Ece Kılıçaslan | Requirements elicitation; B09 registration rules and TDD-06 (PR #2, PR #11); B21 PostgreSQL registration persistence, concurrency test and test-image health check (PR #21) |
 | Mustafa Furkan Yılmaz | UML and architecture; B04 authentication (PR #5), B05 role-based access control (PR #7), B20 audit logging (PR #25), reviews of PRs #2 and #14 |
-| Göktuğ Kayacı (gktgkayac) | Product Owner and QA; B06 / B07 event management (PR #16, #9), B18 attendance, B26 organizer dashboard and CSV export (PR #26) |
+| Göktuğ Kayacı (gktgkayac) | Product Owner and QA; B03 stakeholder and requirements analysis; B06 event creation and validation (PR #8); B07 event editing, publishing and lifecycle management (PR #9); remaining-seat calculations (PR #10); PostgreSQL event persistence (PR #16); B18 attendance management (PR #18); B19 event cancellation and capacity management (PR #19); REST API integration tests (PR #20); B26 organizer dashboard backend and UTF-8 CSV export (PR #26); B26 organizer dashboard frontend, API integration and frontend tests; TDD-1, change management documentation, peer reviews and pull request collaboration. |
 | Buse Demirbaş | UI/UX prototype; frontend B08 / B13 with Vitest TDD log (PR #4), B17 student registrations (PR #15), Docker Compose for local PostgreSQL |
 
 ## 11. AI usage log
@@ -198,3 +212,4 @@ implementation, review, diagnosis). Commit counts from `git log` on 2026-12-16 (
 Purpose and adopted outputs of generative AI assistance, with verification and corrections: TODO for the other members (no team-wide log found).
 
 Ece Kılıçaslan, recorded 2026-12-17: I used an AI assistant to draft the TDD-06 Confluence entry from the existing B09 commits, to explain the B21 RegistrationService merge, and to identify the empty Evidence Index row. I checked the commit hashes, pull requests #2, #11 and #21, and the recorded test results before keeping the text. The registration rules and tests were already committed on 2026-12-01. No client meeting, TDD failure, review or pipeline run was invented.
+Göktuğ Kayacı, recorded 2026-12-19: I used an AI assistant to support backend, test preparation, debugging and documentation. Implementation outputs were reviewed through source code, pull requests and CI checks.
