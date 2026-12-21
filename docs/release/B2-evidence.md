@@ -55,7 +55,7 @@ The target is at most 600 seconds.
 
 ## Sprint Review and Retrospective
 
-Status: retrospective evidence was skipped at the submitter's request. The Sprint Review record was unavailable.
+The second CI process improvement has been implemented and evaluated. [Before/after evidence](process-improvement-2.md). The retrospective decision and Sprint Review records still require team confirmation.
 
 Attach the actual Sprint Review and Retrospective records, including participants
 and decisions. For the second improvement, record the retrospective decision,
@@ -80,4 +80,4 @@ team's recorded decision.
 | Rollback rehearsal | Previous main commit fc03400 restored to UP in 18.81 seconds. The database retained all 39,321 registrations. Candidate images were restored afterwards. The repository had no previous release tag. | [Rollback result](evidence/rollback.json), [Persistence check](evidence/rollback-persistence.txt) |
 | Local CI commands | 251 backend tests and 22 frontend tests passed. Core line coverage was 93.07%. Frontend lint and build passed. | [Results](evidence/local-tests.txt) |
 
-GitHub Actions on main, GHCR publication, the v1.0.0 tag and release, and the final critical defect review remain pending.
+Main [CI passed](https://github.com/begumsezer/campusevent/actions/runs/49891668646). The [release workflow](https://github.com/begumsezer/campusevent/actions/runs/50012387560) built and health-checked both images, published them to GHCR, and created [v1.0.0](https://github.com/begumsezer/campusevent/releases/tag/v1.0.0). The final defect review is documented in the [interim defect summary](../interim-defect-summary.md). Local functional checks were reported successful by the submitter; an exhaustive Jira critical-defect review and independent installation remain unverified.
