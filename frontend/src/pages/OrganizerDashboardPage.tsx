@@ -252,6 +252,7 @@ export default function OrganizerDashboardPage() {
           </Link>
 
           <nav className="events-nav">
+            <Link to="/organizer/events">Manage events</Link>
 
             <Link
               to="/organizer/dashboard"

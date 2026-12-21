@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   configureReservedCapacity,
   getReservedCapacity,
@@ -103,6 +103,7 @@ export default function OrganizerReservedCapacityPage() {
 
   return (
     <main style={{ maxWidth: 640, margin: '2rem auto', padding: '0 1rem' }}>
+      <Link to="/organizer/events">← Manage events</Link>
       <h1>Reserved Capacity Configuration</h1>
 
       <div style={{ marginBottom: '1rem' }}>

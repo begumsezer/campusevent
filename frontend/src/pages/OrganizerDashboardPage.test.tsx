@@ -248,17 +248,17 @@ test('downloads authenticated participant CSV', async () => {
   );
 });
 
-test('redirects organizer login to dashboard', async () => {
+test('redirects organizer login to event management', async () => {
 
   const fetchApi = vi.fn(async (path: string) => {
 
     if (path === '/api/auth/login') {
       return Response.json({
-        token: 'organizer-token',
+        token: 'header.' + btoa(JSON.stringify({ role: 'ORGANIZER' })) + '.signature',
       });
     }
 
-    return Response.json([event]);
+    return Response.json([]);
   });
 
   vi.stubGlobal('fetch', fetchApi);
@@ -297,11 +297,57 @@ test('redirects organizer login to dashboard', async () => {
 
   expect(
     await screen.findByRole('heading', {
-      name: event.title,
+      name: 'Manage your events',
     })
   ).toBeTruthy();
 
   expect(window.location.pathname).toBe(
-    '/organizer/dashboard'
+    '/organizer/events'
   );
+});
+
+test('creates and publishes an organizer draft using authenticated requests', async () => {
+  sessionStorage.setItem('campusevent.studentToken', 'organizer-token');
+  let events: Record<string, unknown>[] = [];
+  const fetchApi = vi.fn(async (path: string, options?: RequestInit) => {
+    if (path === '/api/organizer/events' && options?.method === 'POST') {
+      const draft = JSON.parse(String(options.body)) as Record<string, unknown>;
+      events = [{ ...draft, id: 10, status: 'DRAFT' }];
+      return Response.json(events[0], { status: 201 });
+    }
+    if (path === '/api/organizer/events/10/publish') {
+      events = [{ ...events[0], status: 'PUBLISHED' }];
+      return Response.json(events[0]);
+    }
+    if (path === '/api/organizer/events') return Response.json(events);
+    throw new Error('Unexpected URL: ' + path);
+  });
+  vi.stubGlobal('fetch', fetchApi);
+  window.history.replaceState({}, '', '/organizer/events');
+  render(<App />);
+
+  await screen.findByText('No events yet');
+  fireEvent.click(screen.getByRole('button', { name: /create event/i }));
+  fireEvent.change(screen.getByLabelText('Event title'), { target: { value: 'Robotics workshop' } });
+  fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Club event' } });
+  const dates = [
+    ['Registration opens', '2099-01-01T10:00'],
+    ['Registration closes', '2099-01-02T10:00'],
+    ['Event starts', '2099-01-03T10:00'],
+    ['Event ends', '2099-01-03T12:00'],
+    ['Cancellation deadline', '2099-01-02T12:00'],
+  ];
+  for (const [label, value] of dates) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+  expect(await screen.findByRole('heading', { name: 'Robotics workshop' })).toBeTruthy();
+  expect(screen.getByText('DRAFT')).toBeTruthy();
+  expect(fetchApi).toHaveBeenCalledWith('/api/organizer/events', expect.objectContaining({
+    method: 'POST', headers: new Headers({
+      'Content-Type': 'application/json', Authorization: 'Bearer organizer-token',
+    }),
+  }));
+  fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+  expect(await screen.findByText('PUBLISHED')).toBeTruthy();
 });

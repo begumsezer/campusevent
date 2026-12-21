@@ -38,16 +38,12 @@ export default function LoginPage() {
 
     try {
 
-      await signIn(
+      const role = await signIn(
         String(form.get('email')),
         String(form.get('password'))
       );
 
-      navigate(
-        organizerPortal
-          ? '/organizer/dashboard'
-          : '/events'
-      );
+      navigate(role === 'ORGANIZER' ? '/organizer/events' : role === 'ADMIN' ? '/admin' : '/events');
 
     } catch (error) {
 

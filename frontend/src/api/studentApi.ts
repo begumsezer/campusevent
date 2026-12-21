@@ -41,7 +41,10 @@ export async function signIn(email: string, password: string) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
+  const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  const { role } = JSON.parse(atob(payload)) as { role?: string };
   sessionStorage.setItem(tokenKey, token);
+  return role;
 }
 
 type StudentEventResponse = Pick<Event,

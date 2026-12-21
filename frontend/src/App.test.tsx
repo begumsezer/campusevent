@@ -22,6 +22,7 @@ test.each([
   { seats: 2, status: 'CONFIRMED', button: /register now/i, path: '/registration/success' },
   { seats: 0, status: 'WAITLISTED', button: /join waiting list/i, path: '/registration/waitlisted' },
 ])('loads events and submits a $status registration', async ({ seats, status, button, path }) => {
+  const studentToken = 'header.' + btoa(JSON.stringify({ role: 'STUDENT' })) + '.signature';
   const event = {
     id: 7,
     title: 'Campus workshop',
@@ -37,7 +38,7 @@ test.each([
   };
   const fetchApi = vi.fn(async (url: string) => {
     switch (url) {
-      case '/api/auth/login': return Response.json({ token: 'student-token' });
+      case '/api/auth/login': return Response.json({ token: studentToken });
       case '/api/student/events': return Response.json([event]);
       case '/api/student/events/7/registrations': return Response.json({ status }, { status: 201 });
       default: throw new Error(`Unexpected URL ${url}`);
@@ -56,7 +57,7 @@ test.each([
   await vi.waitFor(() => expect(window.location.pathname).toBe(path));
   expect(fetchApi).toHaveBeenCalledWith('/api/student/events/7/registrations', expect.objectContaining({
     method: 'POST',
-    headers: new Headers({ Authorization: 'Bearer student-token' }),
+    headers: new Headers({ Authorization: 'Bearer ' + studentToken }),
   }));
 });
 
