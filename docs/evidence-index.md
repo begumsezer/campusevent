@@ -44,7 +44,10 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 | Sprint 2 Demo Evidence (working increment) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9371679/Sprint+2+Demo+Evidence (partly filled by the owners; screenshots incomplete) |
 | Integrated progress report (week 3) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9306128/Integrated+Progress+Report+Week+3+Interim+Report |
 | Sprint 3 Review and Retrospective | TODO (same) |
-| Daily Scrum notes (or documented adaptation) | TODO (no page yet) |
+| Daily Scrum notes (or documented adaptation) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11862024/Daily+Scrum+Notes (empty template, TODO: fill from what was really held) |
+| Sprint Planning records | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12025857/Sprint+Planning+Records (empty template, TODO) |
+| Usability test plan and SUS results (NFR-3) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993105/Usability+Test+Plan+and+SUS+Results (empty template, test not done yet) |
+| Acceptance test run record | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993123/Acceptance+Test+Run+Record (S-1 to S-3 copied from the Stakeholder Feedback Log, results TODO) |
 | Risk register (owner, likelihood, impact, mitigation) | Working version, https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/7602177/Risk+Register (R-1..R-12; first review prepared on 20 Dec 2026 from verified data; team confirmation is TODO; SCRUM-50 is the card) |
 | Process improvements with before/after evidence (need at least 2) | see section 9 |
 
