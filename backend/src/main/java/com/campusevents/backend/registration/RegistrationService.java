@@ -3,7 +3,6 @@ package com.campusevents.backend.registration;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -17,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.campusevents.backend.audit.AuditLogService;
 import com.campusevents.backend.auth.User;
 import com.campusevents.backend.auth.UserRepository;
+import com.campusevents.backend.event.Event;
 import com.campusevents.backend.event.EventLookup;
 import com.campusevents.backend.event.EventRepository;
 import com.campusevents.backend.event.EventSnapshot;
@@ -146,17 +146,17 @@ public class RegistrationService {
                                                                                 event.reservedGroup(),
                                                                                 studentGroupOf(current.studentId())) ? 1 : 0)
                                                 : 0;
-                                Registration nextEligible = event.hasReservedCapacity()
-                                                ? queue.stream()
-                                                                .filter(candidate -> ReservedCapacityPolicy.canOccupySeat(
+                                Registration nextEligible = queue.stream()
+                                                .filter(candidate -> !hasOverlappingActiveRegistration(event, candidate.studentId()))
+                                                .filter(candidate -> !event.hasReservedCapacity()
+                                                                || ReservedCapacityPolicy.canOccupySeat(
                                                                                 event,
                                                                                 studentGroupOf(candidate.studentId()),
                                                                                 remainingOccupied,
                                                                                 remainingEligible,
                                                                                 now))
-                                                                .findFirst()
-                                                                .orElse(null)
-                                                : queue.getFirst();
+                                                .findFirst()
+                                                .orElse(null);
                                 if (nextEligible != null) {
                                         Registration promoted = nextEligible.withStatus(RegistrationStatus.CONFIRMED);
                                         registrations.updateStatuses(List.of(cancelled, promoted));
@@ -174,6 +174,7 @@ public class RegistrationService {
                 registrations.save(cancelled);
                 recordAudit(actorId, actionType, current.id(), current.status(), RegistrationStatus.CANCELLED, now);
         }
+
         private boolean isEligibleForPromotion(Registration current, Instant startsAt, Instant now) {
                 return current.status() == RegistrationStatus.CONFIRMED
                                 && now.isBefore(startsAt.minus(PROMOTION_CUTOFF));
@@ -210,6 +211,7 @@ public class RegistrationService {
                 EventSnapshot event = events.findById(eventId);
                 rejectIfOutsideRegistrationWindow(event);
                 rejectIfAlreadyRegistered(eventId, studentId);
+                rejectIfOverlappingEvent(event, studentId);
                 Instant now = clock.instant();
                 List<Registration> eventRegistrations = registrations.findByEventId(eventId);
                 long occupied = WaitlistPolicy.occupiedCount(eventRegistrations);
@@ -218,13 +220,13 @@ public class RegistrationService {
                                 : 0;
                 String studentGroup = event.hasReservedCapacity() ? studentGroupOf(studentId) : null;
                 if (!ReservedCapacityPolicy.canOccupySeat(event, studentGroup, occupied, eligibleOccupied, now)) {
-                     Registration waitlisted = occupied >= event.capacity()
-                                     ? waitlist.joinWaitlist(eventId, event.capacity(), studentId)
-                                     : registrations.save(Registration.newRegistration(
-                                                     eventId, studentId, RegistrationStatus.WAITLISTED, now));
-                     int remainingSeats = Math.max(0, event.capacity() - (int) occupied);
-                     return new RegistrationResult(waitlisted, remainingSeats);
-             }
+                        Registration waitlisted = occupied >= event.capacity()
+                                        ? waitlist.joinWaitlist(eventId, event.capacity(), studentId)
+                                        : registrations.save(Registration.newRegistration(
+                                                        eventId, studentId, RegistrationStatus.WAITLISTED, now));
+                        int remainingSeats = Math.max(0, event.capacity() - (int) occupied);
+                        return new RegistrationResult(waitlisted, remainingSeats);
+                }
                 Registration registration = registrations.save(Registration.newRegistration(
                                 eventId, studentId, RegistrationStatus.CONFIRMED, now));
                 int remainingSeats = event.capacity() - (int) occupied - 1;
@@ -249,13 +251,13 @@ public class RegistrationService {
                                 return List.of();
                         }
                         var queue = WaitlistPolicy.queue(eventRegistrations);
-                        int promoteCount = Math.min(freeSeats, queue.size());
-                        if (promoteCount == 0) {
+                        List<Registration> promotedList = queue.stream()
+                                        .filter(candidate -> !hasOverlappingActiveRegistration(event, candidate.studentId()))
+                                        .limit(freeSeats)
+                                        .map(candidate -> candidate.withStatus(RegistrationStatus.CONFIRMED))
+                                        .toList();
+                        if (promotedList.isEmpty()) {
                                 return List.of();
-                        }
-                        List<Registration> promotedList = new ArrayList<>();
-                        for (int i = 0; i < promoteCount; i++) {
-                                promotedList.add(queue.get(i).withStatus(RegistrationStatus.CONFIRMED));
                         }
                         registrations.updateStatuses(promotedList);
                         for (Registration promoted : promotedList) {
@@ -301,5 +303,33 @@ public class RegistrationService {
                 if (alreadyActive) {
                         throw new DuplicateRegistrationException(eventId, studentId);
                 }
+        }
+
+        private void rejectIfOverlappingEvent(EventSnapshot targetEvent, Long studentId) {
+                Long conflictingEventId = findOverlappingActiveEventId(targetEvent, studentId);
+                if (conflictingEventId != null) {
+                        throw new OverlappingEventRegistrationException(targetEvent.id(), conflictingEventId, studentId);
+                }
+        }
+
+        private boolean hasOverlappingActiveRegistration(EventSnapshot targetEvent, Long studentId) {
+                return findOverlappingActiveEventId(targetEvent, studentId) != null;
+        }
+
+        private Long findOverlappingActiveEventId(EventSnapshot targetEvent, Long studentId) {
+                if (targetEvent.startsAt() == null || targetEvent.endsAt() == null || eventRepository == null) {
+                        return null;
+                }
+                return eventRepository.findAll().stream()
+                                .filter(other -> other.getId() != null && !other.getId().equals(targetEvent.id()))
+                                .filter(other -> other.getStartsAt() != null && other.getEndsAt() != null)
+                                .filter(other -> targetEvent.startsAt().isBefore(other.getEndsAt())
+                                                && targetEvent.endsAt().isAfter(other.getStartsAt()))
+                                .filter(other -> registrations.findByEventId(other.getId()).stream()
+                                                .anyMatch(r -> r.studentId() == studentId
+                                                                && r.status() != RegistrationStatus.CANCELLED))
+                                .map(Event::getId)
+                                .findFirst()
+                                .orElse(null);
         }
 }
