@@ -6,7 +6,7 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 
 - **Release tag / source revision used for assessment:** TODO (fill in at final delivery). When this page was drafted, `main` was at `04d1dd2` (merge of PR #28, branch `b2-final`, CI run 85); the repository also has a workflow named "Final release" (`release.yml`), not yet reviewed.
 - **Instructor access verified on:** TODO (date) — repository, Jira board, Confluence/docs
-- **Last updated:** 2026-12-16 by Begüm Sezer (drafted from the repository state; items marked TODO could not be verified)
+- **Last updated:** 2026-12-24 by Begüm Sezer (state of `main` at `4f60f91` plus PRs #38 and #39 merged on 24 Dec; items marked TODO could not be verified)
 
 ## 1. Repository and tooling
 
@@ -29,7 +29,7 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 | Client / simulated-client feedback records | SRS section 1.1 (E1 stakeholder interview, Q-1 … Q-9 decisions); prototype feedback: `frontend/docs/stakeholder-feedback.md`; weekly customer feedback record: Stakeholder Feedback Log (https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404427/Stakeholder+Feedback+Log; customer approval of CR-1 is recorded there as not recorded) | partly done |
 | Independent requirement review | SRS review findings RF-01 … RF-07 and reviewer approval table | done in SRS; TODO confirm a reviewer outside the author group is acceptable to the instructor |
 | Decision records | SRS section 12.4: ADR-1 pessimistic locking, ADR-2 modular monolith, ADR-3 injected `java.time.Clock`, ADR-4 expand/contract migrations | done |
-| Story acceptance criteria (Given–When–Then) | TODO (SRS says "[TO BE ADDED: Jira link]") | open |
+| Story acceptance criteria (Given–When–Then) | Scenarios S-1 to S-3 (from SRS section 10) and story records B06/B07, B18/B19, B26 in the Stakeholder Feedback Log: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404427/Stakeholder+Feedback+Log. The SRS placeholder "[TO BE ADDED: Jira link]" itself is not replaced yet | partly done |
 | Clickable prototype | TODO (SRS says "[TO BE ADDED: Figma link]") | open |
 | B03 Stakeholder and Requirements Analysis | [SCRUM-18](https://cbusofteng.atlassian.net/browse/SCRUM-18), B03 Stakeholder Analysis PDF, SRS v1.0 | Stakeholder identification, requirements elicitation, conflicts, assumptions and open questions documented by Göktuğ Kayacı |
 
@@ -39,13 +39,13 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 |---|---|
 | Team working agreement and Definition of Done | `docs/working-agreement.md` (PR #13, merged 2026-12-08) |
 | Sprint planning and sprint evidence items | Jira [SCRUM-16](https://cbusofteng.atlassian.net/browse/SCRUM-16) B01 Done, [SCRUM-17](https://cbusofteng.atlassian.net/browse/SCRUM-17) B02 Scrum roles and working agreements Done, [SCRUM-37](https://cbusofteng.atlassian.net/browse/SCRUM-37) B14 Sprint evidence, review and release Done, [SCRUM-49](https://cbusofteng.atlassian.net/browse/SCRUM-49) B22 Sprint 2 evidence and interim report (To Do; sub-tasks [SCRUM-50](https://cbusofteng.atlassian.net/browse/SCRUM-50) update TDD, defect, change and risk logs, [SCRUM-51](https://cbusofteng.atlassian.net/browse/SCRUM-51) collect Sprint 2 evidence), [SCRUM-64](https://cbusofteng.atlassian.net/browse/SCRUM-64) B29 final release (Product Backlog) |
-| Sprint 1 Review and Retrospective | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9306117/Sprint+1+Review+and+Retrospective (template; meeting content and dates still TODO; improvement action 1 filled from GitHub data) |
-| Sprint 2 Review and Retrospective | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404417/Sprint+2+Review+and+Retrospective (template; meeting content still TODO) |
+| Sprint 1 Review and Retrospective | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9306117/Sprint+1+Review+and+Retrospective (filled 24 Dec 2026 from the Scrum Master's statement: Review and Retrospective on 2 Dec, Google Meet, all six members; card timeline from Jira; improvement action 1 from GitHub data; meeting screenshots to be added to the final report) |
+| Sprint 2 Review and Retrospective | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404417/Sprint+2+Review+and+Retrospective (filled 24 Dec 2026 from the Scrum Master's statement: Review and Retrospective on 18 Dec, Google Meet, all six members; card timeline from Jira; release v0.2.0 entry still TODO) |
 | Sprint 2 Demo Evidence (working increment) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9371679/Sprint+2+Demo+Evidence (partly filled by the owners; screenshots incomplete) |
 | Integrated progress report (week 3) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9306128/Integrated+Progress+Report+Week+3+Interim+Report |
 | Sprint 3 Review and Retrospective | TODO (same) |
-| Daily Scrum notes (or documented adaptation) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11862024/Daily+Scrum+Notes (empty template, TODO: fill from what was really held) |
-| Sprint Planning records | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12025857/Sprint+Planning+Records (empty template, TODO) |
+| Daily Scrum notes (or documented adaptation) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11862024/Daily+Scrum+Notes (filled 24 Dec 2026: held daily on Google Meet with all six members, as stated by the Scrum Master; card movements per day read from the Jira history) |
+| Sprint Planning records | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12025857/Sprint+Planning+Records (filled 24 Dec 2026: Planning on the Jira sprint start dates, Google Meet, all six members, as stated by the Scrum Master; goals and cards from Jira; capacity, estimates and risks discussed are marked Not recorded) |
 | Usability test plan and SUS results (NFR-3) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993105/Usability+Test+Plan+and+SUS+Results (empty template, test not done yet) |
 | Acceptance test run record | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993123/Acceptance+Test+Run+Record (S-1 to S-3 copied from the Stakeholder Feedback Log, results TODO) |
 | Risk register (owner, likelihood, impact, mitigation) | Working version, https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/7602177/Risk+Register (R-1..R-12; first review prepared on 20 Dec 2026 from verified data; team confirmation is TODO; SCRUM-50 is the card) |
@@ -85,7 +85,6 @@ The log itself says a failure caused by compilation or environment problems is n
 | weak | TDD-3 SCRUM-43 / SCRUM-46 B18 / B19 | Göktuğ Kayacı | Red is a compilation failure (GitHub Actions job 147597936543), which the log's own rule does not accept | 62 tests added | structural refactors | PRs #18, #19, #20 |
 | weak | TDD-5 SCRUM-59 / B26 dashboard and CSV | Göktuğ Kayacı | Red is a CI context failure (job 151507700377, ambiguous `GET /api/organizer/dashboard` mapping), no test-first Red commit | 24 tests added | `f19b970` and follow-ups | PR #26 |
 | 7 (Confluence log TDD-10) | SCRUM-50 / CI quality gate: `scripts/check-core-coverage.py` accepts `--min` (CI/CD ownership) | Begüm Sezer | tag `tdd/SCRUM-50-red` → `0ffa100` (test file `scripts/test_check_core_coverage.py` only). `pytest`: 1 failed, 2 passed. `test_fails_when_coverage_is_below_a_custom_minimum`: `assert 0 == 1`, the script ignored `--min 95` and exited 0 at 90% coverage (missing behavior, not a compile or environment failure). Output: `docs/evidence/tdd-coverage-gate-red.txt` | `dff5aa7`; 3 passed, output `docs/evidence/tdd-coverage-gate-green.txt` | `0748845` (`argparse`, logic moved into `evaluate()`; 3 passed). `2a7f223` runs the tests in the `backend` CI job | branch `ci/coverage-gate-min-option`, [PR #33](https://github.com/begumsezer/campusevent/pull/33) (approved by gktgkayac on 20 Dec 2026; merged by gktgkayac on 20 Dec 2026 as merge commit `39097ae`, not squashed) |
-| open | second own TDD cycle (optional) | Begüm Sezer | TODO | | | |
 
 Every member needs at least one cycle. The Confluence log (ten cycles, TDD-1 to TDD-10) covers all six members, including Mustafa (TDD-08, TDD-09) and Begüm Sezer (TDD-10, row 7). Rows marked weak are not counted as strong evidence. A second cycle is planned (last row). Squash merge removes the Red, Green and Refactor commits from `main`, so the tag `tdd/SCRUM-50-red` and the branch `ci/coverage-gate-min-option` must stay.
 
@@ -96,9 +95,10 @@ Additional required test evidence:
     - B19: [EventManagementControllerTest.java](../backend/src/test/java/com/campusevents/backend/event/EventManagementControllerTest.java) — 13 tests.
     - B26: [DashboardIntegrationTest.java](../backend/src/test/java/com/campusevents/backend/dashboard/DashboardIntegrationTest.java) — 7 PostgreSQL integration tests.
   - Additional frontend evidence: `OrganizerDashboardPage.test.tsx` — 5 tests; final CI verification pending.
-- [ ] At least 3 acceptance scenarios (SRS scenarios S-1 … S-3): TODO link to the Given–When–Then criteria
+- [ ] At least 3 acceptance scenarios (SRS scenarios S-1 … S-3): the Given–When–Then criteria are in the Stakeholder Feedback Log (https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404427/Stakeholder+Feedback+Log); the run record (https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993123/Acceptance+Test+Run+Record) has no results yet, so this stays open until the scenarios are really run
 - [ ] Controlled fault-injection check on one important rule: TODO
-- [ ] Requirement-change test evidence for CR-1: old criterion, approved change, revised tests (`backend/.../event/ReservedCapacityTest.java`), regression run: TODO link
+- [ ] Requirement-change test evidence for CR-1: old criterion and decision table `docs/b24-cr1-decision-table.md` (PR #30), revised tests `backend/src/test/java/com/campusevents/backend/event/ReservedCapacityTest.java` and `backend/src/test/java/com/campusevents/backend/registration/ReservedCapacityPersistenceIntegrationTest.java`, regression run: CI run 51544126984 on `main` (24 Dec 2026, all jobs successful, https://github.com/begumsezer/campusevent/actions/runs/51544126984). Open: written customer approval of CR-1 is not recorded
+- [x] Newer coverage check at the final state: CI run 51544126984 on `main` (commit `4f60f91`, 24 Dec 2026, jobs `secrets`, `backend`, `frontend`, `package` all successful). The gate script `scripts/check-core-coverage.py` printed "Core line coverage: 579/612 (94.61%)" for its ten named core classes (log of the `backend` job). Whole-package figures were not re-read from this run; the older per-package table below is for `f20e578`. Re-check after the last merge before the release tag.
 - [x] Coverage report with scope and exclusions (target 80% line on core packages). Source: JaCoCo 0.8.13 report from the `backend-reports` artifact of a CI run (CI run 81 on `main`, the merge of PR #27, commit `f20e578`: https://github.com/begumsezer/campusevent/actions/runs/49505481700). Newer `main` runs exist (run 85, PR #28), so the figures describe the code at `f20e578`; re-check them at final delivery. Result: whole backend 86.7% line coverage (227 of 1,704 lines missed), 85% instruction, 72% branch.
   - Core scope (event, registration x2 packages, waitlist, auth, attendance, audit, dashboard): 87.8% line coverage (202 of 1,660 lines missed) — target met.
   - Per package, line coverage: dashboard 98.5%, audit 95.5%, waitlist 95.1%, attendance 93.0%, `backend.registration` 90.9%, auth 89.3%, `backend.event` 84.4%, `com.campusevents.registration` 71.8%.
@@ -166,6 +166,15 @@ Every normal feature or bug-fix PR must be reviewed by another member before mer
 | #29 | docs: add Evidence Index draft (B20) | begumsezer | Approved (MustafaFurkan0, 17 Dec; one more review comment from ecekilicaslan15) | begumsezer, 18 Dec | Merge was blocked earlier by a failing `backend` check (defect D-5, section 7) |
 | #30 | B24: record the CR-1 decision and cover reserved seats on PostgreSQL | ecekilicaslan15 | Approved (Emine0010, 17 Dec) | Emine0010, 17 Dec | |
 | #31 | B27-SCRUM-61: implement admin organizer management, audit history UI, and security verification tests | MustafaFurkan0 | Approved (begumsezer, 18 Dec; gktgkayac, 19 Dec) | gktgkayac, 19 Dec 2026 (main at `54eb062`, CI on main succeeded) | |
+| #32 | docs: add TDD cycle for coverage gate to evidence index | begumsezer | Approved (gktgkayac, 20 Dec) | gktgkayac, 20 Dec | |
+| #33 | Ci/coverage gate min option (TDD-10) | begumsezer | Approved (gktgkayac, 20 Dec) | gktgkayac, 20 Dec, merge commit `39097ae` | |
+| #34 | B26 Dashboard Frontend | gktgkayac | Approved (begumsezer, 20 Dec) | gktgkayac, 20 Dec, merge commit `02124fd` | |
+| #35 | Revise evidence index for CR-1 and TDD-07 | Emine0010 | Approved (gktgkayac and MustafaFurkan0, 22 Dec) | gktgkayac, 22 Dec | |
+| #36 | SCRUM-58 (CR-2 / BR-10): prevent overlapping active event registrations | Emine0010 | Approved (MustafaFurkan0, 22 Dec) | MustafaFurkan0, 22 Dec, merge commit `4795264` | |
+| #37 | Revise change request entries and numbering | Emine0010 | Approved (gktgkayac, 22 Dec) | gktgkayac, 22 Dec | |
+| #38 | docs: fix TDD-10 reference and PR #33 review data in Evidence Index | begumsezer | Approved (MustafaFurkan0, 24 Dec) | begumsezer, 24 Dec, merge commit `5b8fc45` | `backend`, `frontend`, `secrets` passed; merged after approval by another member |
+| #39 | docs: draft v0.2.0 release notes, status note for v1.0.0 | begumsezer | Approved (MustafaFurkan0, 24 Dec) | begumsezer, 24 Dec, merge commit `6db1ebf` | |
+| #40 | Revise CR-01 status and update Change Log entries | Emine0010 | Approved (MustafaFurkan0, 24 Dec) | MustafaFurkan0, 24 Dec, merge commit `4f60f91` | |
 
 Review gap: nine merged PRs from the first sprint (#3 to #10 and #12) show "Review required" on GitHub, meaning no approving review was recorded. #3, #6, #7 and #12 were also merged by their own author. Every PR from #11 onward except #12 shows an approval, and the working agreement (PR #13) was merged on 2026-12-08. State this openly in the Sprint review / retrospective. Because the ruleset already existed on 29 November, it cannot be presented as the "after" of a before/after improvement unless its history shows the approval rule was added later; otherwise pick another process improvement. Do not claim every PR was reviewed.
 
