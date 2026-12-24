@@ -6,7 +6,7 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 
 - **Release tag / source revision used for assessment:** TODO (fill in at final delivery). When this page was drafted, `main` was at `04d1dd2` (merge of PR #28, branch `b2-final`, CI run 85); the repository also has a workflow named "Final release" (`release.yml`), not yet reviewed.
 - **Instructor access verified on:** TODO (date) — repository, Jira board, Confluence/docs
-- **Last updated:** 2026-12-16 by Begüm Sezer (drafted from the repository state; items marked TODO could not be verified)
+- **Last updated:** 2026-12-24 by Begüm Sezer (state of `main` at `4f60f91` plus PRs #38 and #39 merged on 24 Dec; items marked TODO could not be verified)
 
 ## 1. Repository and tooling
 
@@ -99,6 +99,7 @@ Additional required test evidence:
 - [ ] At least 3 acceptance scenarios (SRS scenarios S-1 … S-3): TODO link to the Given–When–Then criteria
 - [ ] Controlled fault-injection check on one important rule: TODO
 - [ ] Requirement-change test evidence for CR-1: old criterion, approved change, revised tests (`backend/.../event/ReservedCapacityTest.java`), regression run: TODO link
+- [x] Newer coverage check at the final state: CI run 51544126984 on `main` (commit `4f60f91`, 24 Dec 2026, jobs `secrets`, `backend`, `frontend`, `package` all successful). The gate script `scripts/check-core-coverage.py` printed "Core line coverage: 579/612 (94.61%)" for its ten named core classes (log of the `backend` job). Whole-package figures were not re-read from this run; the older per-package table below is for `f20e578`. Re-check after the last merge before the release tag.
 - [x] Coverage report with scope and exclusions (target 80% line on core packages). Source: JaCoCo 0.8.13 report from the `backend-reports` artifact of a CI run (CI run 81 on `main`, the merge of PR #27, commit `f20e578`: https://github.com/begumsezer/campusevent/actions/runs/49505481700). Newer `main` runs exist (run 85, PR #28), so the figures describe the code at `f20e578`; re-check them at final delivery. Result: whole backend 86.7% line coverage (227 of 1,704 lines missed), 85% instruction, 72% branch.
   - Core scope (event, registration x2 packages, waitlist, auth, attendance, audit, dashboard): 87.8% line coverage (202 of 1,660 lines missed) — target met.
   - Per package, line coverage: dashboard 98.5%, audit 95.5%, waitlist 95.1%, attendance 93.0%, `backend.registration` 90.9%, auth 89.3%, `backend.event` 84.4%, `com.campusevents.registration` 71.8%.
@@ -166,6 +167,15 @@ Every normal feature or bug-fix PR must be reviewed by another member before mer
 | #29 | docs: add Evidence Index draft (B20) | begumsezer | Approved (MustafaFurkan0, 17 Dec; one more review comment from ecekilicaslan15) | begumsezer, 18 Dec | Merge was blocked earlier by a failing `backend` check (defect D-5, section 7) |
 | #30 | B24: record the CR-1 decision and cover reserved seats on PostgreSQL | ecekilicaslan15 | Approved (Emine0010, 17 Dec) | Emine0010, 17 Dec | |
 | #31 | B27-SCRUM-61: implement admin organizer management, audit history UI, and security verification tests | MustafaFurkan0 | Approved (begumsezer, 18 Dec; gktgkayac, 19 Dec) | gktgkayac, 19 Dec 2026 (main at `54eb062`, CI on main succeeded) | |
+| #32 | docs: add TDD cycle for coverage gate to evidence index | begumsezer | Approved (gktgkayac, 20 Dec) | gktgkayac, 20 Dec | |
+| #33 | Ci/coverage gate min option (TDD-10) | begumsezer | Approved (gktgkayac, 20 Dec) | gktgkayac, 20 Dec, merge commit `39097ae` | |
+| #34 | B26 Dashboard Frontend | gktgkayac | Approved (begumsezer, 20 Dec) | gktgkayac, 20 Dec, merge commit `02124fd` | |
+| #35 | Revise evidence index for CR-1 and TDD-07 | Emine0010 | Approved (gktgkayac and MustafaFurkan0, 22 Dec) | gktgkayac, 22 Dec | |
+| #36 | SCRUM-58 (CR-2 / BR-10): prevent overlapping active event registrations | Emine0010 | Approved (MustafaFurkan0, 22 Dec) | MustafaFurkan0, 22 Dec, merge commit `4795264` | |
+| #37 | Revise change request entries and numbering | Emine0010 | Approved (gktgkayac, 22 Dec) | gktgkayac, 22 Dec | |
+| #38 | docs: fix TDD-10 reference and PR #33 review data in Evidence Index | begumsezer | Approved (MustafaFurkan0, 24 Dec) | begumsezer, 24 Dec, merge commit `5b8fc45` | `backend`, `frontend`, `secrets` passed; merged after approval by another member |
+| #39 | docs: draft v0.2.0 release notes, status note for v1.0.0 | begumsezer | Approved (MustafaFurkan0, 24 Dec) | begumsezer, 24 Dec, merge commit `6db1ebf` | |
+| #40 | Revise CR-01 status and update Change Log entries | Emine0010 | Approved (MustafaFurkan0, 24 Dec) | MustafaFurkan0, 24 Dec, merge commit `4f60f91` | |
 
 Review gap: nine merged PRs from the first sprint (#3 to #10 and #12) show "Review required" on GitHub, meaning no approving review was recorded. #3, #6, #7 and #12 were also merged by their own author. Every PR from #11 onward except #12 shows an approval, and the working agreement (PR #13) was merged on 2026-12-08. State this openly in the Sprint review / retrospective. Because the ruleset already existed on 29 November, it cannot be presented as the "after" of a before/after improvement unless its history shows the approval rule was added later; otherwise pick another process improvement. Do not claim every PR was reviewed.
 
