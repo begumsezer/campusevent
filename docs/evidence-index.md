@@ -52,7 +52,7 @@ Change log: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/98332/Chang
 
 | Change ID | Requested by | Affected requirements | Decision / status on the page | Implementation | Link |
 |---|---|---|---|---|---|
-| **CR-01** (Configurable reserved capacity for a specified student group; called CR-1 in SRS / V4 migration) | Emine Çetin (SCRUM-52) | BR-9, capacity rule | **Approved**, 2026-12-22 (Customer approval received; SCRUM-52, SCRUM-53, SCRUM-54 Done) | SCRUM-52 / B23; PR #27 (commit `7f2d644`), decision table & tests PR #30 | https://github.com/begumsezer/campusevent/pull/27 |
+| **CR-01** (Configurable reserved capacity for a specified student group; called CR-1 in SRS / V4 migration) | Emine Çetin (SCRUM-52) | BR-9, capacity rule | Pending customer approval (code merged on 2026-12-15; formal written customer approval not recorded yet) | SCRUM-52 / B23; PR #27 (commit `7f2d644`), decision table & tests PR #30 | https://github.com/begumsezer/campusevent/pull/27 |
 | **CR-02** (Full event joins waiting list instead of 409 EVENT_FULL; changes the already implemented B09 rule) | Emine Çetin (SCRUM-33) | BR-2, B09 full-event criterion, SCRUM-33 / BR-4 | **Under Review** (decision maker: Göktuğ Kayacı, 2026-12-03; team confirmation pending) | SCRUM-32, PR #2, commit `ec45823`; RegistrationServiceTest 12 tests passed | https://github.com/begumsezer/campusevent/pull/2 |
 | **CR-03** (Numeric-only event IDs to remove ambiguous mapping) | Göktuğ Kayacı | UR-5, SR-12 | Done; formal approval pending | SCRUM-30 / B07 | [Related B07 PR #9](https://github.com/begumsezer/campusevent/pull/9) |
 | **CR-04** (Attendance, event cancellation, capacity changes, PostgreSQL event persistence) | Göktuğ Kayacı | UR-1, SR-13, SR-15, SR-16, NFR-1, NFR-6 | Done, 08 Dec 2026; "final team review pending" | PRs #16, #18, #19, #20 | https://github.com/begumsezer/campusevent/pull/18 |
@@ -60,14 +60,6 @@ Change log: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/98332/Chang
 | **CR-06** (Prevent overlapping active event registrations and skip conflicting students on waitlist promotion; called CR-2 in SRS / Jira) | Emine Çetin (SCRUM-58) | UR-1, UR-2, UR-4, SR-1, BR-1, BR-2, BR-5, BR-10 | **Approved**, 2026-12-22 | SCRUM-58 / B25; branch `feature/SCRUM-58-overlapping-events`, commit `9ee33ff`; 58/58 tests passed | (https://github.com/begumsezer/campusevent/pull/36) |
 
 Note: Confluence Change Log numbering is now standardized as CR-01 through CR-06 (CR-01 maps to SRS/Jira CR-1; CR-06 maps to SRS/Jira CR-2).
-| CR-01 (full event joins waiting list instead of 409 EVENT_FULL; changes the already implemented B09 full-event rule) | Emine Çetin (SCRUM-33) | BR-2, B09 full-event criterion, SCRUM-33 / BR-4 | **Under Review**, decision maker and date empty; the page says not to mark it Approved until the team confirms | SCRUM-32, PR #2, commit `ec45823`; RegistrationServiceTest 12 tests passed | https://github.com/begumsezer/campusevent/pull/2 |
-| CR-02 (numeric-only event IDs to remove ambiguous mapping) | Göktuğ Kayacı | UR-5, SR-12 | Done; formal approval pending | SCRUM-30 / B07 | [Related B07 PR #9](https://github.com/begumsezer/campusevent/pull/9) |
-| CR-3 (attendance, event cancellation, capacity changes, PostgreSQL event persistence) | Göktuğ Kayacı | UR-1, SR-13, SR-15, SR-16, NFR-1, NFR-6 | Done, 08 Dec 2026; "final team review pending" | PRs #16, #18, #19, #20 | https://github.com/begumsezer/campusevent/pull/18 |
-| CR-4 (organizer dashboard and CSV export) | Göktuğ Kayacı | UR-6, UR-7, SR-14, SR-16, NFR-6 | Done, 14 Dec 2026; "formal peer approval pending" | SCRUM-59 / B26, PR #26 | https://github.com/begumsezer/campusevent/pull/26 |
-| Reserved group capacity (called CR-1 in the SRS and in the `V4` migration comment; **CR-01** in Confluence Change Log) | Stakeholder change (SRS 6.3) | BR-9, capacity rule | **Approved** (customer approval received; recorded in Change Log as CR-01) | Jira SCRUM-52 / B23 (Done); PR #27, commit `7f2d644` | https://github.com/begumsezer/campusevent/pull/27 |
-| CR-2 in SRS / Jira (SCRUM-58 "B25 — Analyze and Implement Change Request CR-2", In Progress) | TODO | TODO | No page entry yet | In progress | https://cbusofteng.atlassian.net/browse/SCRUM-58 |
-
-Note: the Confluence page numbers changes CR-01 … CR-4, while the SRS, Jira and code comments use CR-1 for reserved capacity and CR-2 for SCRUM-58. The numbering must be unified before the assessment.
 
 ## 5. TDD examples (at least max(5, team size) = 6 cycles, every member at least one)
 
