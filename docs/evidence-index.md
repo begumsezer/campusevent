@@ -26,7 +26,7 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 | SRS (stakeholder elicitation E1–E3, UR/SR/BR/NFR, traceability matrix, business rules, state transitions, ADRs, review log) | `docs/SOFTWARE REQUIREMENTS SPECIFICATION.docx` (added by Emine Çetin, 2026-12-03) | v1.0, review table shows all seven reviewers "Approved" on 03 December 2026 |
 | SRS v1.0 baseline page (Confluence, approved 03 Dec 2026, Jira SCRUM-18) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/2621458/Software+Requirements+Specification+SRS+v1.0+Baseline | v1.0 |
 | Class diagrams (domain model, services) and use case diagram | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/2621441/Initial+UML+Models+v1.0+Baseline (author Mustafa Furkan Yılmaz, consolidated by Emine Çetin) | v1.0 |
-| Final UML models (Use Case, Domain & Service/Policy Class, Event & Registration State, Sequence diagrams) | <BURAYA Final UML Models (v2.0) Confluence linkini yapıştır> (author Mustafa Furkan Yılmaz) | v2.0 - Final (updated for CR-01/CR-06 [SRS CR-1/CR-2], B20, B27) |
+| Final UML models (Use Case, Domain & Service/Policy Class, Event & Registration State, Sequence diagrams) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12419102/Final+UML+Models+v2.0 (author Mustafa Furkan Yılmaz) | v2.0 - Final (updated for CR-01/CR-06 [SRS CR-1/CR-2], B20, B27) |
 | Client / simulated-client feedback records | SRS section 1.1 (E1 stakeholder interview, Q-1 … Q-9 decisions); prototype feedback: `frontend/docs/stakeholder-feedback.md`; weekly customer feedback record: Stakeholder Feedback Log (https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404427/Stakeholder+Feedback+Log; customer approval of CR-1 is recorded there as not recorded) | partly done |
 | Independent requirement review | SRS review findings RF-01 … RF-07 and reviewer approval table | done in SRS; TODO confirm a reviewer outside the author group is acceptable to the instructor |
 | Decision records | SRS section 12.4: ADR-1 pessimistic locking, ADR-2 modular monolith, ADR-3 injected `java.time.Clock`, ADR-4 expand/contract migrations | done |
@@ -201,7 +201,7 @@ Evidence that a failed CI check blocks merging: the `main-protection` ruleset (s
 | Dashboard API integration | `frontend/src/api/dashboardApi.ts` |
 | Organizer login and navigation | `frontend/src/pages/LoginPage.tsx`, `frontend/src/App.tsx` |
 | Dashboard frontend tests | `frontend/src/pages/OrganizerDashboardPage.test.tsx` — 5 tests; final CI verification pending |
-| User guide (v1.0) and known limitations | <BURAYA User Guide (v1.0) Confluence linkini yapıştır> — Student, Organizer, and Admin workflows with screenshots (SCRUM-64) |
+| User guide (v1.0) and known limitations | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12419139/User+Guide+v1.0 — Student, Organizer, and Admin workflows with screenshots (SCRUM-64) |
 
 ## 9. Defects and learning
 
