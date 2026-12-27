@@ -1,0 +1,49 @@
+{
+  "target": "04d1dd2617e98b65493a24fa1f7a3ce170bdeb49",
+  "candidate": "5fc9aa1fa2c0088ccc69f1d64c401f5415f121ee",
+  "project": "cerwl63clean",
+  "os": "Windows, Docker Desktop",
+  "docker": "29.6.1",
+  "compose": "5.2.0",
+  "url": "http://127.0.0.1:18128",
+  "install": {
+    "utc": "2026-12-27T13:31:28.6591474+00:00",
+    "health": "UP",
+    "frontendHttp": 200,
+    "login": "Student login passed",
+    "registrations": "1-CONFIRMED,5-CONFIRMED",
+    "postgresContainer": "23c0881b7e51da5fd1cd4f873427f0ec0665112be1eebd650c5ad68cab76ac13",
+    "flywaySucceeded": "5",
+    "backend": "sha256:43ee8901ceab04c5f6405cddd4060f3d3ed8494f2410113a41ddded8c975ffae",
+    "frontend": "sha256:10e49a46cbac65974cf94bc575ad631459d5eb018d6ba9899b9dbda8a2b5dcc5"
+  },
+  "upgraded": {
+    "utc": "2026-12-27T13:31:48.3848235+00:00",
+    "health": "UP",
+    "frontendHttp": 200,
+    "login": "Student login passed",
+    "registrations": "1-CONFIRMED,5-CONFIRMED",
+    "postgresContainer": "23c0881b7e51da5fd1cd4f873427f0ec0665112be1eebd650c5ad68cab76ac13",
+    "flywaySucceeded": "5",
+    "backend": "sha256:df2ed3ec266cf4b9f25a42a9b900554828dc5da4e5383a9f7a0968b90bede5fb",
+    "frontend": "sha256:f3f721a2f93d64cb19bdf5e7d60472480b7e97ba31b939b9de705f074ee553d0"
+  },
+  "rollback": {
+    "backend": "campusevent-backend:s63-v020",
+    "frontend": "campusevent-frontend:s63-v020",
+    "startedUtc": "2026-12-27T16:31:48.7441741+03:00",
+    "health": "UP",
+    "elapsedSeconds": 18.22
+  },
+  "restored": {
+    "utc": "2026-12-27T13:32:07.9463197+00:00",
+    "health": "UP",
+    "frontendHttp": 200,
+    "login": "Student login passed",
+    "registrations": "1-CONFIRMED,5-CONFIRMED",
+    "postgresContainer": "23c0881b7e51da5fd1cd4f873427f0ec0665112be1eebd650c5ad68cab76ac13",
+    "flywaySucceeded": "5",
+    "backend": "sha256:43ee8901ceab04c5f6405cddd4060f3d3ed8494f2410113a41ddded8c975ffae",
+    "frontend": "sha256:10e49a46cbac65974cf94bc575ad631459d5eb018d6ba9899b9dbda8a2b5dcc5"
+  }
+}

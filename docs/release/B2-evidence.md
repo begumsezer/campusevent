@@ -19,7 +19,7 @@ date, OS, Docker version, commit, commands attempted, startup result, health res
 and whether the demo student could sign in. Attach a screenshot or terminal output.
 The participant should run the guide independently. Record any help or missing step.
 
-Status: skipped at the submitter's request. The local rehearsal is recorded separately.
+Status: awaiting an independent installer. [Local clean install and tagged rollback](SCRUM-63.md).
 
 ## Performance procedure
 
