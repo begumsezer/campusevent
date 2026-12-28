@@ -19,7 +19,7 @@ date, OS, Docker version, commit, commands attempted, startup result, health res
 and whether the demo student could sign in. Attach a screenshot or terminal output.
 The participant should run the guide independently. Record any help or missing step.
 
-Status: awaiting an independent installer. [Local clean install and tagged rollback](SCRUM-63.md).
+Status: one independent installation recorded on 27 Dec 2026 (24 minutes, `v0.2.0`, no help from the team). Screenshots and tool versions are not attached to the record. [Record](SCRUM-63.md#independent-installation) and [local clean install and tagged rollback](SCRUM-63.md).
 
 ## Performance procedure
 
