@@ -125,3 +125,26 @@ test('shows the signed-in student notifications from the protected API', async (
     headers: new Headers({ Authorization: 'Bearer student-token' }),
   }));
 });
+
+test('explains a rejected sign-in without mentioning the student account', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+  window.history.replaceState({}, '', '/login?portal=organizer');
+  render(<App />);
+
+  fireEvent.change(screen.getByLabelText(/university email/i), { target: { value: 'organizer@example.edu' } });
+  fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'wrong-password' } });
+  fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Incorrect email or password.');
+});
+
+test('says the remaining seats are reserved when a student is waitlisted before the event is full', () => {
+  window.history.replaceState(
+    { usr: { event: { id: 7, title: 'Workshop', startDate: '2099-12-08T10:00:00Z', remainingSeats: 3 } } },
+    '',
+    '/registration/waitlisted',
+  );
+  render(<App />);
+
+  expect(screen.getByText(/remaining seats are reserved for a student group/i)).toBeTruthy();
+});

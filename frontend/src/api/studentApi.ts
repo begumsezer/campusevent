@@ -6,7 +6,11 @@ export function signOut() {
   sessionStorage.removeItem(tokenKey);
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  statusMessages: Record<number, string> = {},
+): Promise<T> {
   const token = sessionStorage.getItem(tokenKey);
   const headers = new Headers(options.headers);
   if (token) headers.set('Authorization', `Bearer ${token}`);
@@ -20,10 +24,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       409: 'This registration conflicts with an existing registration.',
       503: 'Notifications are temporarily unavailable.',
       422: 'This action is no longer available. Refresh the page to see your current options.',
+      ...statusMessages,
     };
     const error = await response.json().catch(() => null) as { code?: string } | null;
     const registrationErrors: Record<string, string> = {
       DUPLICATE_REGISTRATION: 'You already have a registration for this event.',
+      OVERLAPPING_EVENT_REGISTRATION: 'You already have a registration for another event at the same time.',
       REGISTRATION_CLOSED: 'Registration is closed.',
       WAITLIST_FULL: 'The waiting list is full.',
     };
@@ -40,7 +46,7 @@ export async function signIn(email: string, password: string) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
-  });
+  }, { 401: 'Incorrect email or password.' });
   const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
   const { role } = JSON.parse(atob(payload)) as { role?: string };
   sessionStorage.setItem(tokenKey, token);
