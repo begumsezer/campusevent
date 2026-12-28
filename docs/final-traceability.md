@@ -41,7 +41,7 @@ Evidence snapshot [5fc9aa1](https://github.com/begumsezer/campusevent/commit/5fc
 | NFR-2 | [k6](release/evidence/k6-run.log) recorded p95 66.93 ms and 0 unexpected errors in 39,313 attempts. Repeat on the SRS configuration of 4 vCPU and 8 GB for a comparable result. See [environment](release/B2-evidence.md). |
 | NFR-3 | [Usability plan](https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993105/Usability+Test+Plan+and+SUS+Results). Await five external students, at least four independent completions within 90 seconds, and mean SUS of at least 70. |
 | NFR-4 | Check authentication, unauthorized event changes and role restrictions using SR-12 and the ownership test above. |
-| NFR-5 | [SCRUM-63](release/SCRUM-63.md) restored v0.2.0 in 18.22 seconds against 600 seconds allowed. Independent installation awaits a participant. |
+| NFR-5 | [SCRUM-63](release/SCRUM-63.md) restored v0.2.0 in 18.22 seconds against 600 seconds allowed. One independent installation by a person outside the team took 24 minutes from `v0.2.0` without help ([record](release/SCRUM-63.md#independent-installation), no screenshots attached). |
 | NFR-6 | [Local results](release/evidence/local-tests.txt) show 93.07% core line coverage against 80%. Verify the [coverage gate](../scripts/check-core-coverage.py) on the final release commit. |
 
 The signed review table applies to the baseline. The release checkpoint predates some of the changes and tests linked here. Record the final review separately.

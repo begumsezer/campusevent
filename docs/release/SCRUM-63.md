@@ -53,12 +53,14 @@ git switch --detach v0.2.0
 
 At each step, open the frontend, sign in with the README student account and compare My Registrations. Record the time, health, migrations, image IDs and persistent records. The timer excludes building images and the subsequent manual checks.
 
-## Independent installation · awaiting participant
+## Independent installation
 
-A person outside the setup team should clone the tag on a fresh environment, follow the [README](https://github.com/begumsezer/campusevent/blob/v0.2.0/README.md#run-the-complete-application-with-docker-compose) without coaching, and capture Compose status, health and a successful demo login. Record any missing instruction or assistance. Omit credentials and session tokens.
+Recorded on 28 Dec 2026 from the participant's written record. The participant stated that she took no part in developing the project and had not looked at it before. The record has not been checked against screenshots or terminal output yet. Docker and Compose versions were not stated, and no screenshots are attached to this record.
 
 | Participant alias | Date / OS | Docker / Compose | Revision | Time to UP | Health and sign-in evidence | Assistance / blockers |
 |---|---|---|---|---|---|---|
-| Pending | | | | | | |
+| Selen V. (outside the project team) | 27 Dec 2026, started 20:15 (local time) / Windows 11 23H2 | Docker Desktop, version not stated; Compose not stated; Java not needed | Tag `v0.2.0`, cloned with `git clone` and `git checkout v0.2.0`, followed the README | 24 minutes (20:15 to 20:39, application open in the browser) | Application reachable, student demo account signed in, event registration test showed the registration as confirmed. No screenshots attached | No help from the team. During the first `docker compose up` the image download was interrupted by the participant's internet connection. She re-ran the command and it completed. She found no other blockers |
+
+Participant's remark: the README was enough to install the application. The README does not say that the first start downloads images and can take a while.
 
 [Existing k6 results](B2-evidence.md#local-results) describe a separate performance run.
