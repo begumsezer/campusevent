@@ -7,12 +7,19 @@ import {
   type OrganizerEvent,
   type ReservedCapacityResponse,
 } from '../api/organizerApi';
+import { signOut } from '../api/studentApi';
+import Button from '../components/Button';
+import Input from '../components/Input';
+import './EventListPage.css';
+import './OrganizerDashboardPage.css';
+import './OrganizerEventsPage.css';
 
 function toDateTimeLocal(iso: string | null): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toISOString().slice(0, 16);
+  // datetime-local fields have no zone, so shift to the browser's zone before cutting the ISO string.
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
 export default function OrganizerReservedCapacityPage() {
@@ -102,97 +109,104 @@ export default function OrganizerReservedCapacityPage() {
   }
 
   return (
-    <main style={{ maxWidth: 640, margin: '2rem auto', padding: '0 1rem' }}>
-      <Link to="/organizer/events">← Manage events</Link>
-      <h1>Reserved Capacity Configuration</h1>
+    <div className="events-page">
+      <header className="events-header">
+        <div className="events-navbar">
+          <Link className="events-logo" to="/organizer/events">campus events.</Link>
+          <nav className="events-nav organizer-nav">
+            <Link to="/organizer/events">Manage events</Link>
+            <Link to="/organizer/dashboard">Dashboard</Link>
+            <Link className="nav-active" aria-current="page" to="/organizer/reserved-capacity">Reserved capacity</Link>
+            <Link to="/login?portal=organizer" onClick={signOut}>Sign out</Link>
+          </nav>
+        </div>
+      </header>
 
-      <div style={{ marginBottom: '1rem' }}>
-        <label htmlFor="event-select">Event</label>
-        <select
-          id="event-select"
-          value={selectedEventId}
-          onChange={(e) => setSelectedEventId(e.target.value)}
-          style={{ display: 'block', width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-        >
-          {events.length === 0 && <option value="">No organizer events found</option>}
-          {events.map((ev) => (
-            <option key={ev.id} value={ev.id}>
-              #{ev.id} — {ev.title} (Capacity: {ev.capacity})
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {policy && (
-        <section
-          aria-label="Current availability breakdown"
-          style={{ padding: '0.75rem', border: '1px solid #ccc', borderRadius: 6, marginBottom: '1rem' }}
-        >
-          <strong>Total Capacity:</strong> {policy.totalCapacity} |{' '}
-          <strong>Reserved:</strong> {policy.reservedCapacity} |{' '}
-          <strong>General:</strong> {policy.generalCapacity}
+      <main className="events-main">
+        <section className="events-hero organizer-hero">
+          <div>
+            <h1>Reserved Capacity Configuration</h1>
+            <p>Hold part of an event's seats for one student group until the release time.</p>
+          </div>
         </section>
-      )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '1rem' }}>
-        <div>
-          <label htmlFor="reserved-group">Eligible Group</label>
-          <input
+        <form className="dashboard-card organizer-form" onSubmit={handleSubmit}>
+          <div className="input-group">
+            <label className="input-label" htmlFor="event-select">Event</label>
+            <select
+              id="event-select"
+              className="input-field"
+              value={selectedEventId}
+              onChange={(e) => {
+                setSelectedEventId(e.target.value);
+                setStatusMessage(null);
+              }}
+            >
+              {events.length === 0 && <option value="">No organizer events found</option>}
+              {events.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  #{ev.id} — {ev.title} (Capacity: {ev.capacity})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {policy && (
+            <section aria-label="Current availability breakdown">
+              <strong>Total Capacity:</strong> {policy.totalCapacity} |{' '}
+              <strong>Reserved:</strong> {policy.reservedCapacity} |{' '}
+              <strong>General:</strong> {policy.generalCapacity}
+            </section>
+          )}
+
+          <Input
             id="reserved-group"
+            label="Eligible Group"
             type="text"
             placeholder="e.g. CS_CLUB"
             value={reservedGroup}
             onChange={(e) => setReservedGroup(e.target.value)}
-            style={{ display: 'block', width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
           />
-        </div>
 
-        <div>
-          <label htmlFor="allocation-mode">Allocation Type</label>
-          <select
-            id="allocation-mode"
-            value={mode}
-            onChange={(e) => setMode(e.target.value as 'seats' | 'percentage')}
-            style={{ display: 'block', width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
-          >
-            <option value="seats">Seat Count</option>
-            <option value="percentage">Percentage (%)</option>
-          </select>
-        </div>
+          <div className="input-group">
+            <label className="input-label" htmlFor="allocation-mode">Allocation Type</label>
+            <select
+              id="allocation-mode"
+              className="input-field"
+              value={mode}
+              onChange={(e) => setMode(e.target.value as 'seats' | 'percentage')}
+            >
+              <option value="seats">Seat Count</option>
+              <option value="percentage">Percentage (%)</option>
+            </select>
+          </div>
 
-        <div>
-          <label htmlFor="reserved-amount">
-            {mode === 'seats' ? 'Reserved Seats' : 'Reserved Percentage (0–100)'}
-          </label>
-          <input
+          <Input
             id="reserved-amount"
+            label={mode === 'seats' ? 'Reserved Seats' : 'Reserved Percentage (0–100)'}
             type="number"
             min={0}
             max={mode === 'percentage' ? 100 : policy?.totalCapacity}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            style={{ display: 'block', width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
           />
-        </div>
 
-        <div>
-          <label htmlFor="release-time">Release Time (UTC)</label>
-          <input
+          <Input
             id="release-time"
+            label="Release Time (your local time)"
             type="datetime-local"
             value={releaseAt}
             onChange={(e) => setReleaseAt(e.target.value)}
-            style={{ display: 'block', width: '100%', padding: '0.5rem', marginTop: '0.25rem' }}
           />
-        </div>
 
-        {errorMessage && <p role="alert" style={{ color: '#b91c1c' }}>{errorMessage}</p>}
-        {statusMessage && <p role="status" style={{ color: '#15803d' }}>{statusMessage}</p>}
+          {errorMessage && <p role="alert" className="dashboard-error">{errorMessage}</p>}
+          {statusMessage && <p role="status">{statusMessage}</p>}
 
-        <button type="submit" disabled={saving || !selectedEventId} style={{ padding: '0.6rem 1rem' }}>
-          {saving ? 'Saving...' : 'Save Reserved Capacity'}
-        </button>
-      </form>
-    </main>
+          <Button type="submit" disabled={saving || !selectedEventId}>
+            {saving ? 'Saving...' : 'Save Reserved Capacity'}
+          </Button>
+        </form>
+      </main>
+    </div>
   );
 }

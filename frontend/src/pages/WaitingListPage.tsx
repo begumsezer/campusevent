@@ -37,8 +37,10 @@ export default function WaitingListPage() {
               <h1>You're on the Waiting List!</h1>
 
               <p className="confirmation-description">
-                This event is currently full.
-                You have been added to the waiting list.
+                {event.remainingSeats
+                  ? 'The remaining seats are reserved for a student group.'
+                  : 'This event is currently full.'}
+                {' '}You have been added to the waiting list.
               </p>
 
               <div className="confirmation-event">
