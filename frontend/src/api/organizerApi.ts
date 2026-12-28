@@ -1,9 +1,18 @@
 const tokenKey = 'campusevent.studentToken';
 
-export interface OrganizerEvent {
-  id: number;
+export interface EventDraft {
   title: string;
+  description: string;
   capacity: number;
+  registrationOpensAt: string;
+  registrationClosesAt: string;
+  startsAt: string;
+  endsAt: string;
+  cancellationDeadline: string;
+}
+
+export interface OrganizerEvent extends EventDraft {
+  id: number;
   status: string;
   reservedGroup: string | null;
   reservedCapacity: number;
@@ -34,7 +43,7 @@ async function organizerRequest<T>(path: string, options: RequestInit = {}): Pro
   const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { error?: string; message?: string } | null;
-    throw new Error(body?.error || body?.message || `Request failed (${response.status}).`);
+    throw new Error(body?.message || body?.error || `Request failed (${response.status}).`);
   }
   return response.json() as Promise<T>;
 }
@@ -59,4 +68,26 @@ export function configureReservedCapacity(eventId: number, payload: ReservedCapa
       body: JSON.stringify(payload),
     },
   );
+}
+export function saveOrganizerEvent(draft: EventDraft, eventId?: number) {
+  return organizerRequest<OrganizerEvent>(
+    eventId === undefined ? '/api/organizer/events' : '/api/organizer/events/' + eventId,
+    {
+      method: eventId === undefined ? 'POST' : 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(draft),
+    },
+  );
+}
+
+export function publishOrganizerEvent(eventId: number) {
+  return organizerRequest<OrganizerEvent>('/api/organizer/events/' + eventId + '/publish', {
+    method: 'POST',
+  });
+}
+
+export function cancelOrganizerEvent(eventId: number) {
+  return organizerRequest<unknown>('/api/organizer/events/' + eventId + '/cancel', {
+    method: 'POST',
+  });
 }

@@ -22,6 +22,7 @@ test.each([
   { seats: 2, status: 'CONFIRMED', button: /register now/i, path: '/registration/success' },
   { seats: 0, status: 'WAITLISTED', button: /join waiting list/i, path: '/registration/waitlisted' },
 ])('loads events and submits a $status registration', async ({ seats, status, button, path }) => {
+  const studentToken = 'header.' + btoa(JSON.stringify({ role: 'STUDENT' })) + '.signature';
   const event = {
     id: 7,
     title: 'Campus workshop',
@@ -37,7 +38,7 @@ test.each([
   };
   const fetchApi = vi.fn(async (url: string) => {
     switch (url) {
-      case '/api/auth/login': return Response.json({ token: 'student-token' });
+      case '/api/auth/login': return Response.json({ token: studentToken });
       case '/api/student/events': return Response.json([event]);
       case '/api/student/events/7/registrations': return Response.json({ status }, { status: 201 });
       default: throw new Error(`Unexpected URL ${url}`);
@@ -56,7 +57,7 @@ test.each([
   await vi.waitFor(() => expect(window.location.pathname).toBe(path));
   expect(fetchApi).toHaveBeenCalledWith('/api/student/events/7/registrations', expect.objectContaining({
     method: 'POST',
-    headers: new Headers({ Authorization: 'Bearer student-token' }),
+    headers: new Headers({ Authorization: 'Bearer ' + studentToken }),
   }));
 });
 
@@ -123,4 +124,27 @@ test('shows the signed-in student notifications from the protected API', async (
   expect(fetchApi).toHaveBeenCalledWith('/api/student/notifications', expect.objectContaining({
     headers: new Headers({ Authorization: 'Bearer student-token' }),
   }));
+});
+
+test('explains a rejected sign-in without mentioning the student account', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+  window.history.replaceState({}, '', '/login?portal=organizer');
+  render(<App />);
+
+  fireEvent.change(screen.getByLabelText(/university email/i), { target: { value: 'organizer@example.edu' } });
+  fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'wrong-password' } });
+  fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Incorrect email or password.');
+});
+
+test('says the remaining seats are reserved when a student is waitlisted before the event is full', () => {
+  window.history.replaceState(
+    { usr: { event: { id: 7, title: 'Workshop', startDate: '2099-12-08T10:00:00Z', remainingSeats: 3 } } },
+    '',
+    '/registration/waitlisted',
+  );
+  render(<App />);
+
+  expect(screen.getByText(/remaining seats are reserved for a student group/i)).toBeTruthy();
 });
