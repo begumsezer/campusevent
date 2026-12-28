@@ -4,9 +4,9 @@ Single entry point for the evidence of the *Campus Event Registration & Waiting 
 Live artifacts are linked rather than copied. Keep this page up to date at every checkpoint
 (weeks 2, 4, 6) and update it instead of creating new copies.
 
-- **Sprint 2 checkpoint:** [v0.2.0](https://github.com/begumsezer/campusevent/releases/tag/v0.2.0) at 04d1dd2. [Installation and rollback](release/SCRUM-63.md). Final release pending.
-- **Instructor access verified on:** TODO (date) — repository, Jira board, Confluence/docs
-- **Last updated:** 2026-12-27 by Mustafa Furkan Yılmaz (added Final UML Models v2.0, User Guide v1.0, SCRUM-19 TDD-08/09 note, updated B15/B27 contribution & PR links, and AI usage entry; previous snapshot: 2026-12-24 by Begüm Sezer, `main` at `4f60f91` plus PRs #38 and #39)
+- **Sprint 2 checkpoint:** [v0.2.0](https://github.com/begumsezer/campusevent/releases/tag/v0.2.0) at 04d1dd2. [Installation and rollback](release/SCRUM-63.md).
+- **Final release:** [v1.0.0](https://github.com/begumsezer/campusevent/releases/tag/v1.0.0), published 28 Dec 2026, source revision `4ebb620` (merge of PR #51, tip of `main`). [CI run on `4ebb620`](https://github.com/begumsezer/campusevent/actions/runs/52378629784) and [Final release workflow run](https://github.com/begumsezer/campusevent/actions/runs/52379145842) both succeeded. This Evidence Index was updated in a later commit, after the tag.
+- **Last updated:** 2026-12-28 by Begüm Sezer (final release v1.0.0 recorded; acceptance run record, Planning records and independent requirement review rows updated; previous snapshot: 2026-12-27 by Mustafa Furkan Yılmaz)
 
 ## 1. Repository and tooling
 
@@ -29,7 +29,7 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 | Class diagrams (domain model, services) and use case diagram | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/2621441/Initial+UML+Models+v1.0+Baseline (author Mustafa Furkan Yılmaz, consolidated by Emine Çetin) | v1.0 |
 | Final UML models (Use Case, Domain & Service/Policy Class, Event & Registration State, Sequence diagrams) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12419102/Final+UML+Models+v2.0 (author Mustafa Furkan Yılmaz) | v2.0 - Final (updated for CR-01/CR-06 [SRS CR-1/CR-2], B20, B27) |
 | Client / simulated-client feedback records | SRS section 1.1 (E1 stakeholder interview, Q-1 … Q-9 decisions); prototype feedback: `frontend/docs/stakeholder-feedback.md`; weekly customer feedback record: Stakeholder Feedback Log (https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404427/Stakeholder+Feedback+Log; customer approval of CR-1 is recorded there as not recorded) | partly done |
-| Independent requirement review | SRS review findings RF-01 … RF-07 and reviewer approval table | done in SRS; TODO confirm a reviewer outside the author group is acceptable to the instructor |
+| Independent requirement review | SRS review findings RF-01 … RF-07 and reviewer approval table | done in SRS section 15 (peer review SCRUM-18, findings RF-01 … RF-07, approval table dated 3 Dec 2026, including the customer representative) |
 | Decision records | SRS section 12.4: ADR-1 pessimistic locking, ADR-2 modular monolith, ADR-3 injected `java.time.Clock`, ADR-4 expand/contract migrations | done |
 | Story acceptance criteria | [SRS review](SRS-final-review.docx), section 10 and [Jira board](https://cbusofteng.atlassian.net/jira/software/projects/SCRUM/boards/1) | Review story-level exceptions in Jira |
 | Clickable prototype | [Sprint 1 UI and prototype](https://www.figma.com/design/VDK5SWilmjPQgQ9aDz6gWq/Campus-Events-%E2%80%94-Sprint-1-UI---Prototype?node-id=0-1&p=f&t=ZPZXBJMbZCbukeiB-0) | Linked in the SRS review copy and on Confluence |
@@ -47,9 +47,9 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 | Integrated progress report (week 3) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9306128/Integrated+Progress+Report+Week+3+Interim+Report |
 | Sprint 3 Review and Retrospective | TODO (same) |
 | Daily Scrum notes (or documented adaptation) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11862024/Daily+Scrum+Notes (filled 24 Dec 2026: held daily on Google Meet with all six members, as stated by the Scrum Master; card movements per day read from the Jira history) |
-| Sprint Planning records | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12025857/Sprint+Planning+Records (filled 24 Dec 2026: Planning on the Jira sprint start dates, Google Meet, all six members, as stated by the Scrum Master; goals and cards from Jira; capacity, estimates and risks discussed are marked Not recorded) |
+| Sprint Planning records | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12025857/Sprint+Planning+Records (filled 24 Dec 2026: Planning on the Jira sprint start dates, Google Meet, all six members, as stated by the Scrum Master; goals and cards from Jira; capacity, estimates, commitments, Definition of Done and risks as stated by the Scrum Master and agreed by the team in each Planning meeting; the story-point estimates were worked out with AI assistance, see section 11) |
 | Usability test plan and SUS results (NFR-3) | [Protocol and response table](https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993105/Usability+Test+Plan+and+SUS+Results). Awaiting five external student records. |
-| Acceptance test run record | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993123/Acceptance+Test+Run+Record (S-1 to S-3 copied from the Stakeholder Feedback Log, results TODO) |
+| Acceptance test run record | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993123/Acceptance+Test+Run+Record (S-1 to S-6, 6 scenarios run, 0 failed: S-2, S-4, S-5 and S-6 on the running UI, S-1 and S-3 through automated tests; accepted by the customer representative on 26 Dec 2026) |
 | Risk register (owner, likelihood, impact, mitigation) | Working version, https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/7602177/Risk+Register (R-1..R-12; first review prepared on 20 Dec 2026 from verified data; team confirmation is TODO; SCRUM-50 is the card) |
 | Process improvements with before/after evidence (need at least 2) | see section 9 |
 
