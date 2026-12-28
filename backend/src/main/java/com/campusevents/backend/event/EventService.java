@@ -322,6 +322,7 @@ public class EventService implements EventLookup {
                 event.getRegistrationClosesAt(),
                 event.getCancellationDeadline(),
                 event.getStartsAt(),
+                event.getEndsAt(),
                 event.getReservedGroup(),
                 event.getReservedCapacity(),
                 event.getReservationReleaseAt()
