@@ -4,7 +4,7 @@ Single entry point for the evidence of the *Campus Event Registration & Waiting 
 Live artifacts are linked rather than copied. Keep this page up to date at every checkpoint
 (weeks 2, 4, 6) and update it instead of creating new copies.
 
-- **Release tag / source revision used for assessment:** TODO (fill in at final delivery). When this page was drafted, `main` was at `04d1dd2` (merge of PR #28, branch `b2-final`, CI run 85); the repository also has a workflow named "Final release" (`release.yml`), not yet reviewed.
+- **Sprint 2 checkpoint:** [v0.2.0](https://github.com/begumsezer/campusevent/releases/tag/v0.2.0) at 04d1dd2. [Installation and rollback](release/SCRUM-63.md). Final release pending.
 - **Instructor access verified on:** TODO (date) — repository, Jira board, Confluence/docs
 - **Last updated:** 2026-12-27 by Mustafa Furkan Yılmaz (added Final UML Models v2.0, User Guide v1.0, SCRUM-19 TDD-08/09 note, updated B15/B27 contribution & PR links, and AI usage entry; previous snapshot: 2026-12-24 by Begüm Sezer, `main` at `4f60f91` plus PRs #38 and #39)
 
@@ -23,6 +23,7 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 
 | Item | Link | Status |
 |---|---|---|
+| Final SRS review | [Word](SRS-final-review.docx) · [Traceability and open decisions](final-traceability.md) | Review pending |
 | SRS (stakeholder elicitation E1–E3, UR/SR/BR/NFR, traceability matrix, business rules, state transitions, ADRs, review log) | `docs/SOFTWARE REQUIREMENTS SPECIFICATION.docx` (added by Emine Çetin, 2026-12-03) | v1.0, review table shows all seven reviewers "Approved" on 03 December 2026 |
 | SRS v1.0 baseline page (Confluence, approved 03 Dec 2026, Jira SCRUM-18) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/2621458/Software+Requirements+Specification+SRS+v1.0+Baseline | v1.0 |
 | Class diagrams (domain model, services) and use case diagram | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/2621441/Initial+UML+Models+v1.0+Baseline (author Mustafa Furkan Yılmaz, consolidated by Emine Çetin) | v1.0 |
@@ -30,8 +31,8 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 | Client / simulated-client feedback records | SRS section 1.1 (E1 stakeholder interview, Q-1 … Q-9 decisions); prototype feedback: `frontend/docs/stakeholder-feedback.md`; weekly customer feedback record: Stakeholder Feedback Log (https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404427/Stakeholder+Feedback+Log; customer approval of CR-1 is recorded there as not recorded) | partly done |
 | Independent requirement review | SRS review findings RF-01 … RF-07 and reviewer approval table | done in SRS; TODO confirm a reviewer outside the author group is acceptable to the instructor |
 | Decision records | SRS section 12.4: ADR-1 pessimistic locking, ADR-2 modular monolith, ADR-3 injected `java.time.Clock`, ADR-4 expand/contract migrations | done |
-| Story acceptance criteria (Given–When–Then) | Scenarios S-1 to S-3 (from SRS section 10) and story records B06/B07, B18/B19, B26 in the Stakeholder Feedback Log: https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/9404427/Stakeholder+Feedback+Log. The SRS placeholder "[TO BE ADDED: Jira link]" itself is not replaced yet | partly done |
-| Clickable prototype | TODO (SRS says "[TO BE ADDED: Figma link]") | open |
+| Story acceptance criteria | [SRS review](SRS-final-review.docx), section 10 and [Jira board](https://cbusofteng.atlassian.net/jira/software/projects/SCRUM/boards/1) | Review story-level exceptions in Jira |
+| Clickable prototype | [Sprint 1 UI and prototype](https://www.figma.com/design/VDK5SWilmjPQgQ9aDz6gWq/Campus-Events-%E2%80%94-Sprint-1-UI---Prototype?node-id=0-1&p=f&t=ZPZXBJMbZCbukeiB-0) | Linked in the SRS review copy and on Confluence |
 | B03 Stakeholder and Requirements Analysis | [SCRUM-18](https://cbusofteng.atlassian.net/browse/SCRUM-18), B03 Stakeholder Analysis PDF, SRS v1.0 | Stakeholder identification, requirements elicitation, conflicts, assumptions and open questions documented by Göktuğ Kayacı |
 
 ## 3. Process records (Scrum)
@@ -47,7 +48,7 @@ Live artifacts are linked rather than copied. Keep this page up to date at every
 | Sprint 3 Review and Retrospective | TODO (same) |
 | Daily Scrum notes (or documented adaptation) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11862024/Daily+Scrum+Notes (filled 24 Dec 2026: held daily on Google Meet with all six members, as stated by the Scrum Master; card movements per day read from the Jira history) |
 | Sprint Planning records | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/12025857/Sprint+Planning+Records (filled 24 Dec 2026: Planning on the Jira sprint start dates, Google Meet, all six members, as stated by the Scrum Master; goals and cards from Jira; capacity, estimates and risks discussed are marked Not recorded) |
-| Usability test plan and SUS results (NFR-3) | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993105/Usability+Test+Plan+and+SUS+Results (empty template, test not done yet) |
+| Usability test plan and SUS results (NFR-3) | [Protocol and response table](https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993105/Usability+Test+Plan+and+SUS+Results). Awaiting five external student records. |
 | Acceptance test run record | https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/11993123/Acceptance+Test+Run+Record (S-1 to S-3 copied from the Stakeholder Feedback Log, results TODO) |
 | Risk register (owner, likelihood, impact, mitigation) | Working version, https://cbusofteng.atlassian.net/wiki/spaces/CERWL/pages/7602177/Risk+Register (R-1..R-12; first review prepared on 20 Dec 2026 from verified data; team confirmation is TODO; SCRUM-50 is the card) |
 | Process improvements with before/after evidence (need at least 2) | see section 9 |
@@ -195,7 +196,7 @@ Evidence that a failed CI check blocks merging: the `main-protection` ruleset (s
 | Test-environment documentation | `docs/b21-test-environment.md` |
 | Registry publishing | GHCR image on `main` pushes (`ci.yml`). Screenshots taken 18 December 2026: [package page with `latest` and commit-tagged versions](evidence/ghcr-package-versions-2026-12-18.png) (newest tag `1bb328b`, the merge of PR #29) and the ["Publish the image" step of the `package` job, run 50362975292](evidence/ci-publish-step-run-50362975292.png) |
 | `.env.example` check | `.env.example` and `backend/.env.example` contain only local development placeholders (checked 18 December 2026); the real `.env` is in `.gitignore`; the `secrets` job (gitleaks) passes on `main` |
-| Recovery or rollback evidence | TODO |
+| Recovery or rollback evidence | [SCRUM-63](release/SCRUM-63.md) · [Probe results](release/evidence/scrum63-v020.json) |
 | Dashboard / CSV API documentation | `docs/B26_DASHBOARD_API.md` |
 | Organizer dashboard frontend | `frontend/src/pages/OrganizerDashboardPage.tsx`, `frontend/src/pages/OrganizerDashboardPage.css` |
 | Dashboard API integration | `frontend/src/api/dashboardApi.ts` |
